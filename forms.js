@@ -17,6 +17,8 @@ window.FORMS = [
   { id: "room-inspection", name: "Room Inspection Checklist", file: "room-inspection-checklist.pdf", group: "Safety", note: "Room condition checks" },
   { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  group: "Office", note: "Hours worked and time off" },
   { id: "kinship",         name: "Kinship Discharge Form",    file: "kinship-discharge-form.pdf",    group: "Office", note: "Discharge to a kinship resource" },
+  { id: "intake-inventory", name: "Intake Inventory Sheet",   file: "intake-inventory-sheet.pdf",    group: "Office", note: "Belongings brought in at intake" },
+  { id: "discharge-inventory", name: "Discharge Inventory Sheet", file: "discharge-inventory-sheet.pdf", group: "Office", note: "Belongings taken at discharge" },
   { id: "pex-voucher",     name: "PEX Card Voucher",          file: "pex-card-voucher.pdf",          group: "Office", note: "Purchases made on a PEX card" },
   { id: "hold-review",     name: "Supervisory Therapeutic Hold Review", file: "therapeutic-hold-review.pdf", group: "Safety", note: "Supervisor review after a hold" },
   { id: "completed-by",    name: "Completed By Page",         file: "completed-by-page.pdf",         group: "Office", note: "Signature, title and date page" },

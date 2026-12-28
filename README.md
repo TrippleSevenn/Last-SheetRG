@@ -19,6 +19,8 @@ Put each blank form in `forms/` with exactly this file name:
 | Room Inspection Checklist | `room-inspection-checklist.pdf` |
 | Time and Accrual Records | `time-and-accrual-records.pdf` |
 | Kinship Discharge Form | `kinship-discharge-form.pdf` |
+| Intake Inventory Sheet | `intake-inventory-sheet.pdf` |
+| Discharge Inventory Sheet | `discharge-inventory-sheet.pdf` |
 | PEX Card Voucher | `pex-card-voucher.pdf` |
 | Supervisory Therapeutic Hold Review | `therapeutic-hold-review.pdf` |
 | Completed By Page | `completed-by-page.pdf` |
