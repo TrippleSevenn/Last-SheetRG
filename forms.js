@@ -13,6 +13,7 @@ window.FORMS = [
   { id: "shift-handoff",   name: "Shift Handoff Sheet",       file: "shift-handoff-sheet.pdf",       art: "shift-handoff",   icon: "swap",  type: "Reports & handoffs" },
   { id: "visitor-log",     name: "Visitor Log",               file: "visitor-log.pdf",               art: "visitor-log",     icon: "badge", type: "Logs & sign-ins" },
   { id: "incident-report", name: "ACS Incident Report",       file: "incident-report.pdf",           art: "incident-report", icon: "alert", type: "Reports & handoffs" },
+  { id: "rg-incident",     name: "Rising Ground Incident Report", file: "rising-ground-incident-report.pdf", art: "incident-report", icon: "alert", type: "Reports & handoffs" },
   { id: "room-inspection", name: "Room Inspection Checklist", file: "room-inspection-checklist.pdf", art: "room-inspection", icon: "home",  type: "Checks & inspections" },
   { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  art: "time",            type: "Staff & payroll" },
   { id: "kinship",         name: "Kinship Discharge Form",    file: "kinship-discharge-form.pdf",    art: "visitor-log",     icon: "home",  type: "Reports & handoffs" },

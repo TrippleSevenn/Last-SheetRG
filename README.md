@@ -14,6 +14,7 @@ Put each blank form in `forms/` with exactly this file name:
 | Shift Handoff Sheet | `shift-handoff-sheet.pdf` |
 | Visitor Log | `visitor-log.pdf` |
 | ACS Incident Report | `incident-report.pdf` |
+| Rising Ground Incident Report | `rising-ground-incident-report.pdf` |
 | Room Inspection Checklist | `room-inspection-checklist.pdf` |
 | Time and Accrual Records | `time-and-accrual-records.pdf` |
 | Kinship Discharge Form | `kinship-discharge-form.pdf` |
