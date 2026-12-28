@@ -14,4 +14,9 @@ window.FORMS = [
   { id: "visitor-log",     name: "Visitor Log",               file: "visitor-log.pdf",               art: "visitor-log",     icon: "badge", type: "Logs & sign-ins" },
   { id: "incident-report", name: "Incident Report",           file: "incident-report.pdf",           art: "incident-report", icon: "alert", type: "Reports & handoffs" },
   { id: "room-inspection", name: "Room Inspection Checklist", file: "room-inspection-checklist.pdf", art: "room-inspection", icon: "home",  type: "Checks & inspections" },
+  { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  art: "time",            type: "Staff & payroll" },
+  { id: "kinship",         name: "Kinship Discharge Form",    file: "kinship-discharge-form.pdf",    art: "visitor-log",     icon: "home",  type: "Reports & handoffs" },
+  { id: "pex-voucher",     name: "PEX Card Voucher",          file: "pex-card-voucher.pdf",          art: "sign-in",         icon: "badge", type: "Staff & payroll" },
+  { id: "hold-review",     name: "Supervisory Therapeutic Hold Review", file: "therapeutic-hold-review.pdf", art: "incident-report", icon: "alert", type: "Reports & handoffs" },
+  { id: "completed-by",    name: "Completed By Page",         file: "completed-by-page.pdf",         art: "sign-in",         type: "Reports & handoffs" },
 ];
