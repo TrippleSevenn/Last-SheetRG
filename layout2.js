@@ -24,7 +24,7 @@
         <div class="about"><div><h3>${esc(f.name)}</h3><p>${esc(f.note || "")}</p></div>
         <button type="button" data-l2="pick" data-id="${f.id}" aria-label="${on ? "Selected: " : "Get "}${esc(f.name)}">${on ? "Selected" : "Get this sheet"}</button></div>
       </article>`;
-    }).join("") || `<p class="nothing" style="grid-column:1/-1">No sheet matches that. Try another word, or <a href="#request">request it</a>.</p>`;
+    }).join("") || `<p class="nothing" style="grid-column:1/-1">No sheet matches that. Try another word.</p>`;
   }
   function showTray() {
     const gone = RG.missing.has(sel.id), off = gone ? "disabled" : "";
