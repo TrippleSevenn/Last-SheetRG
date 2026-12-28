@@ -26,6 +26,8 @@ Put each blank form in `forms/` with exactly this file name:
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.
 
+After adding or replacing a PDF, run `node tools/single-sided.js` so it prints on one side by default.
+
 Only put blank forms here: anything in this folder is public wherever the site is.
 
 ## Pictures of the forms

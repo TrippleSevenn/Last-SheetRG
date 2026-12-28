@@ -53,6 +53,8 @@
     const out = await PDFLib.PDFDocument.create();
     const pages = Array.from({ length: copies }, () => src.getPageIndices()).flat();
     for (const p of await out.copyPages(src, pages)) out.addPage(p);
+    // Ask the print window for one-sided pages, so copies never share a sheet.
+    out.catalog.getOrCreateViewerPreferences().setDuplex(PDFLib.Duplex.Simplex);
     return URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
   }
   async function print(f, copies = 1) {
