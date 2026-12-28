@@ -1,72 +1,15 @@
+// The forms page: the list, the selected sheet, downloads and printing.
 (() => {
-  const FORMS = window.FORMS;
-  const byId = Object.fromEntries(FORMS.map(f => [f.id, f]));
-  const $ = s => document.querySelector(s);
-  const view = $("#view"), search = $("#q"), toastEl = $("#toast");
+  const $ = s => document.querySelector(s), FORMS = window.FORMS;
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const COLORS = { Overnight: ["#C23A57", "#F8DFE4"], "Front door": ["#34498A", "#DFE5F5"], Safety: ["#E8743B", "#FCE4D6"], Daily: ["#C98A12", "#FDEDC8"], Office: ["#2F7D6B", "#DCEFEA"] };
   const url = f => "forms/" + encodeURIComponent(f.file);
-
-  // Favorites and recents stay on this device only.
-  const load = k => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v.filter(id => byId[id]) : []; } catch { return []; } };
-  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  let favs = load("rg-favorites"), recent = load("rg-recent"), filter = "";
-
-  const line = (id, cls = "") => `<svg class="line ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-  const star = f => {
-    const on = favs.includes(f.id);
-    return `<button class="star" data-act="star" data-id="${f.id}" aria-pressed="${on}" aria-label="Favorite ${esc(f.name)}" title="${on ? "Remove from favorites" : "Add to favorites"}">${line("star")}</button>`;
-  };
-  const buttons = (f, label) => `
-    <button class="btn solid" data-act="download" data-id="${f.id}" aria-label="Download ${esc(f.name)}" title="Download">${line("download")}${label ? "<span>Download</span>" : ""}</button>
-    <button class="btn" data-act="print" data-id="${f.id}" aria-label="Print ${esc(f.name)}" title="Print">${line("print")}</button>`;
-  const art = f => `<img src="assets/icons/${f.art}.webp" alt="">`;
-
-  const cards = list => `<ul class="cards">${list.map(f => `
-    <li class="card">
-      <div class="art">${art(f)}</div>
-      ${star(f)}
-      <div class="info"><h3>${esc(f.name)}</h3><span class="pdf">PDF</span></div>
-      <div class="actions">${buttons(f, true)}</div>
-    </li>`).join("")}</ul>`;
-  const rows = list => `<ul class="rows">${list.map(f => `
-    <li>
-      <span class="glyph ${f.icon || "pic"}">${f.icon ? `<svg aria-hidden="true"><use href="#i-${f.icon}"/></svg>` : art(f)}</span>
-      <h3>${esc(f.name)}</h3>
-      ${star(f)}
-      ${buttons(f)}
-    </li>`).join("")}</ul>`;
-  const empty = (pic, title, text) => `<div class="empty"><img src="assets/icons/${pic}.webp" alt=""><h3>${title}</h3><p>${text}</p></div>`;
-  const filterMenu = () => {
-    const opts = ["", ...new Set(FORMS.map(f => f.type))];
-    return `<details class="filter"><summary class="btn">${line("filter")}<span>${filter ? esc(filter) : "Filter"}</span></summary>
-      <div class="menu">${opts.map(o => `<button data-act="filter" data-type="${esc(o)}" aria-pressed="${o === filter}">${o ? esc(o) : "All forms"}</button>`).join("")}</div></details>`;
-  };
-
-  function render() {
-    const page = ["favorites", "recent"].find(p => location.hash === "#" + p) || "forms";
-    document.querySelectorAll("nav a").forEach(a =>
-      a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const hit = f => words.every(w => (f.name + " " + f.type).toLowerCase().replace(/-/g, " ").includes(w.replace(/-/g, " ")));
-    const none = () => empty("search", "No forms found", "Try a different word or clear the search.");
-
-    if (page !== "forms") {
-      const all = (page === "favorites" ? favs : recent).map(id => byId[id]);
-      const list = all.filter(hit);
-      view.innerHTML = `<div class="head"><h2>${page === "favorites" ? "Favorites" : "Recent"}</h2></div>` + (
-        list.length ? cards(list)
-        : all.length ? none()
-        : page === "favorites" ? empty("favorite", "No favorites yet", "Tap the star on a form to keep it here.")
-        : empty("time", "Nothing recent yet", "Forms you download or print will show up here."));
-      return;
-    }
-    const narrowed = words.length || filter;
-    const list = FORMS.filter(f => (narrowed ? hit(f) && (!filter || f.type === filter) : !f.top));
-    view.innerHTML =
-      (words.length ? "" : `<div class="head"><h2>Frequently used</h2></div>${cards(FORMS.filter(f => f.top))}`) +
-      `<div class="head"><h2>${words.length ? "Search results" : "All forms"}</h2>${filterMenu()}</div>` +
-      (list.length ? rows(list) : none());
-  }
+  const toastEl = $("#toast");
+  const color = f => COLORS[f.group] || COLORS.Daily;
+  const GROUPS = ["All", ...Object.keys(COLORS).filter(g => FORMS.some(f => f.group === g))];
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const grid = $("#grid"), groups = $("#groups"), tray = $("#tray"), find = $("#find");
+  let group = "All", sel = FORMS[0], copies = 1;
 
   let toastTimer;
   function toast(msg) {
@@ -82,7 +25,7 @@
   if (location.protocol !== "file:") FORMS.forEach(async f => {
     try {
       const r = await fetch(url(f), { method: "HEAD" });
-      if (r.status === 404 || (r.ok && /text\/html/.test(r.headers.get("content-type") || ""))) { missing.add(f.id); dispatchEvent(new Event("rg-missing")); }
+      if (r.status === 404 || (r.ok && /text\/html/.test(r.headers.get("content-type") || ""))) { missing.add(f.id); if (f === sel) showTray(); }
     } catch {}
   });
 
@@ -131,39 +74,73 @@
     frame.src = src;
     document.body.append(frame);
   }
-  // Both layouts go through here. Returns false when the PDF isn't there yet.
   function use(f, act, copies) {
-    if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return false; }
-    recent = [f.id, ...recent.filter(id => id !== f.id)].slice(0, 12);
-    save("rg-recent", recent);
+    if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return; }
     act === "print" ? print(f, copies) : download(f);
-    return true;
   }
-  window.RG = { use, missing };
+
+  function list() {
+    const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = FORMS.filter(f => (group === "All" || f.group === group) &&
+      words.every(w => `${f.name} ${f.note || ""}`.toLowerCase().includes(w)));
+    groups.innerHTML = GROUPS.map(g => `<button type="button" data-l2="group" data-id="${g}" aria-pressed="${g === group}">${g}</button>`).join("");
+    grid.innerHTML = shown.map(f => {
+      const [c, tint] = color(f), on = f === sel, i = FORMS.indexOf(f), col = [17, 29, 22, 44][i % 4];
+      return `<article class="item${on ? " on" : ""}">
+        <div class="pic" aria-hidden="true" style="--tint:${tint}"><div class="p3"><div class="box" style="--w:108px;--h:140px;--d:${[34, 44, 26, 38, 20][i % 5]}px;--c:${c}">
+          <i class="s"></i><i class="f"></i><i class="l"></i><i class="t"></i>
+          <div class="lift">${esc(f.name)}<div class="lines" style="background:repeating-linear-gradient(90deg,transparent 0 ${col}px,#8C99BF ${col}px ${col + 1}px),repeating-linear-gradient(transparent 0 10px,#8C99BF 10px 11px)"></div></div>
+        </div></div></div>
+        <div class="about"><div><h3>${esc(f.name)}</h3><p>${esc(f.note || "")}</p></div>
+        <button type="button" data-l2="pick" data-id="${f.id}" aria-label="${on ? "Selected: " : "Get "}${esc(f.name)}">${on ? "Selected" : "Get this sheet"}</button></div>
+      </article>`;
+    }).join("") || `<p class="nothing" style="grid-column:1/-1">No sheet matches that. Try another word.</p>`;
+  }
+  function showTray() {
+    const gone = missing.has(sel.id), off = gone ? "disabled" : "";
+    tray.innerHTML = `<div><h2>${esc(sel.name)}</h2><p>${esc(sel.note || "")}</p></div>
+      ${gone ? `<div class="paper none" style="--c:${color(sel)[0]}">This sheet hasn't been added yet.</div>`
+        : `<div class="paper" style="--c:${color(sel)[0]}"><img src="assets/previews/${sel.file.replace(/\.pdf$/, ".webp")}" alt="First page of ${esc(sel.name)}"></div>`}
+      <div class="copies"><span>Copies to print</span><div>
+        <button type="button" data-l2="less" aria-label="Fewer copies" ${off}>−</button><output aria-live="polite">${copies}</output>
+        <button type="button" data-l2="more" aria-label="More copies" ${off}>+</button></div></div>
+      <div class="acts"><button type="button" class="now" data-l2="print" ${off}>Print now</button>
+        <button type="button" data-l2="download" ${off}>Download PDF</button></div>`;
+  }
+  const toTray = () => tray.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" });
+  const setCopies = n => { copies = Math.min(100, Math.max(1, n)); tray.querySelector("output").textContent = copies; };
 
   document.addEventListener("click", e => {
-    const menu = $(".filter[open]");
-    if (menu && !menu.contains(e.target)) menu.open = false;
-    const b = e.target.closest("[data-act]");
+    const b = e.target.closest("[data-l2]");
     if (!b) return;
-    const act = b.dataset.act, f = byId[b.dataset.id];
-    if (act === "filter") {
-      filter = b.dataset.type;
-      render();
-      $(".filter summary").focus();
-    } else if (act === "star") {
-      favs = favs.includes(f.id) ? favs.filter(id => id !== f.id) : [...favs, f.id];
-      save("rg-favorites", favs);
-      render();
-      $(`[data-act=star][data-id="${f.id}"]`)?.focus({ preventScroll: true });
-    } else use(f, act);
+    const act = b.dataset.l2, id = b.dataset.id;
+    if (act === "group") {
+      group = id;
+      list();
+      groups.querySelector("[aria-pressed=true]").focus();
+    } else if (act === "pick" || act === "bed") {
+      sel = FORMS.find(f => f.id === (id || "bed-check")) || FORMS[0];
+      copies = 1;
+      list();
+      showTray();
+      if (act === "pick") grid.querySelector(".on button")?.focus({ preventScroll: true });
+      // On a phone the sheet sits below the list, so go to it.
+      if (act === "bed" || matchMedia("(max-width: 1000px)").matches) toTray();
+    } else if (act === "less") setCopies(copies - (copies > 10 ? 5 : 1));
+    else if (act === "more") setCopies(copies + (copies >= 10 ? 5 : 1));
+    else use(sel, act, copies);
   });
-  document.addEventListener("keydown", e => {
-    const menu = $(".filter[open]");
-    if (e.key === "Escape" && menu) { menu.open = false; menu.querySelector("summary").focus(); }
+  find.addEventListener("input", list);
+
+  const intro = $("#intro"), scene = $("#scene");
+  intro.addEventListener("mousemove", e => {
+    if (still.matches) return;
+    const r = intro.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    scene.style.transform = `rotateX(${54 - y * 12}deg) rotateZ(${-34 + x * 16}deg)`;
   });
-  search.addEventListener("input", render);
-  $(".search").addEventListener("submit", e => { e.preventDefault(); search.blur(); });
-  addEventListener("hashchange", render);
-  render();
+  intro.addEventListener("mouseleave", () => scene.style.transform = "");
+
+  list();
+  showTray();
 })();

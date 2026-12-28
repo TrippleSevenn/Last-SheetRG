@@ -7,69 +7,9 @@
 <meta name="description" content="Find, download, and print blank forms for your shift.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/commissioner.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="shared.css">
-<link rel="stylesheet" href="styles.css" data-layout="1">
-<link rel="stylesheet" href="layout2.css" data-layout="2" media="not all">
-<script>
-// Runs before anything is drawn, so the saved layout never flashes the other one.
-function setLayout(n) {
-  document.documentElement.dataset.layout = n;
-  document.querySelectorAll("link[data-layout]").forEach(l => l.media = l.dataset.layout === n ? "all" : "not all");
-  document.querySelectorAll("[data-set-layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.setLayout === n));
-}
-try { setLayout(localStorage.getItem("rg-layout") === "2" ? "2" : "1"); } catch { setLayout("1"); }
-</script>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<svg hidden>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11.5M7 10l5 5 5-5M3 15.5V18a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-2.5"/></symbol>
-  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8.500V3.500h10v5M7 17.500H4.500a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H17M7 14h10v7H7zM17.5 11.300h.01"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.7 2.850 5.9 6.450.9-4.7 4.5 1.150 6.450L12 17.350l-5.750 3.100L7.4 14 2.7 9.500l6.450-.9z"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
-  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 3.500h18l-7 8.500v6.500L10 21v-9z"/></symbol>
-  <symbol id="i-swap" viewBox="0 0 32 32"><path d="M3 10h25M21 3.5 28 10l-7 6.500M29 22H4M11 15.5 4 22l7 6.5" fill="none" stroke="currentColor" stroke-width="3.2"/></symbol>
-  <symbol id="i-badge" viewBox="0 0 44 40"><rect x="2" y="7" width="40" height="31" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M15 7V5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2z" fill="currentColor"/><circle cx="22" cy="5" r="1.7" fill="#fff"/><circle cx="16" cy="19" r="4" fill="currentColor"/><path d="M8.5 31c0-4 3-6.5 7.5-6.500s7.5 2.5 7.5 6.500z" fill="currentColor"/><path d="M28 19.500h8M28 26h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
-  <symbol id="i-alert" viewBox="0 0 44 40"><path d="M18.3 3.600a4.3 4.3 0 0 1 7.4 0l16.5 28.500a4.3 4.3 0 0 1-3.7 6.400h-33a4.3 4.3 0 0 1-3.7-6.400z" fill="currentColor"/><path d="M22 13v11" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="22" cy="31.5" r="2.6" fill="#fff"/></symbol>
-  <symbol id="i-home" viewBox="0 0 44 40"><path d="M19.6 2.600a3.6 3.6 0 0 1 4.8 0l17 15.200c1.5 1.4.6 3.7-1.4 3.700H37V35a3.5 3.5 0 0 1-3.5 3.500h-23A3.5 3.5 0 0 1 7 35V21.500H4c-2 0-2.9-2.3-1.4-3.700z" fill="currentColor"/><path d="M17 38.500V28a5 5 0 0 1 10 0v10.500z" fill="#fff"/></symbol>
-</svg>
-
-<div class="switch" role="group" aria-label="Page layout">
-  <span>Layout</span>
-  <button type="button" data-set-layout="1">Layout 1</button>
-  <button type="button" data-set-layout="2">Layout 2</button>
-</div>
-
-<div id="layout1">
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="#forms"><img src="assets/logo.svg" width="978" height="400" alt="Rising Ground: Paths to positive change since 1831"></a>
-    <nav aria-label="Main">
-      <a href="#forms">Forms</a>
-      <a href="#favorites">Favorites</a>
-      <a href="#recent">Recent</a>
-    </nav>
-  </div>
-</header>
-
-<main class="wrap">
-  <section class="hero">
-    <div class="hero-text">
-      <h1>Staff Forms</h1>
-      <p>Find, download, and print blank forms for your shift.</p>
-      <form class="search" role="search">
-        <svg class="line" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="q" type="search" placeholder="Search forms" aria-label="Search forms" autocomplete="off">
-      </form>
-    </div>
-    <img class="hero-art" src="assets/hero-folder.webp" width="1180" height="756" alt="">
-  </section>
-  <noscript><p class="empty">Please turn on JavaScript to use this page.</p></noscript>
-  <div id="view"></div>
-</main>
-</div>
-
-<div id="layout2">
 <header class="bar"><div class="in">
   <img src="assets/logo.svg" width="978" height="400" alt="Rising Ground: Paths to positive change since 1831">
   <nav aria-label="Main"><a href="#library">All sheets</a></nav>
@@ -115,10 +55,8 @@ try { setLayout(localStorage.getItem("rg-layout") === "2" ? "2" : "1"); } catch 
   </div>
   <aside id="tray" aria-label="Selected sheet"></aside>
 </main>
-</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="forms.js"></script>
 <script src="app.js"></script>
-<script src="layout2.js"></script>
 </body>
 </html>

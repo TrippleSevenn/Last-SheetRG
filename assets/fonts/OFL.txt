@@ -1,4 +1,3 @@
-Copyright 2019 The Commissioner Project Authors (https://github.com/kosbarts/Commissioner)
 Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
 Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin.git)
 

@@ -27,11 +27,9 @@ To add, rename or reorder forms, edit `forms.js`.
 
 Only put blank forms here: anything in this folder is public wherever the site is.
 
-## Layouts
+## Pictures of the forms
 
-The bar at the top switches between two layouts. Each device remembers its choice; new visitors get Layout 1.
-Layout 1 is `styles.css` and `app.js`. Layout 2 is `layout2.css` and `layout2.js`. Both read `forms.js`.
-Layout 2 shows a picture of each form from `assets/previews/<pdf name>.webp`. After changing a PDF, remake its picture:
+The blue panel shows a picture of each form from `assets/previews/<pdf name>.webp`. After changing a PDF, remake its picture:
 `pdftoppm -r 80 -f 1 -l 1 -png -singlefile forms/NAME.pdf NAME`, then convert it to webp.
 
 ## Preview
