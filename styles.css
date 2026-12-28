@@ -83,7 +83,18 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 32px; cursor: pointer; }
 .tick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #fdb940; cursor: pointer; }
 .day { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.day[hidden] { display: none; }
+#fill-more { display: grid; gap: 12px; }
+#fill-more[hidden] { display: none; }
+.shifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.shifts legend { margin-bottom: 6px; padding: 0; }
+.shifts label { position: relative; }
+.shifts label:last-child { grid-column: 1 / -1; }
+.shifts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.shifts span { display: grid; place-items: center; min-height: 44px; padding: 0 4px; border: 1.5px solid #a9b4d1; border-radius: 9px; font-size: 16px; white-space: nowrap; }
+.shifts input:hover + span { background: #2b3c74; }
+.shifts input:checked + span { border-color: #fdb940; background: #fdb940; color: #1f2e5e; }
+.shifts input:focus-visible + span { outline: 3px solid #ffd991; outline-offset: 2px; }
+#group-note { font-size: 15px; font-weight: 400; color: #ffd991; } #group-note:empty { display: none; }
 .day input { min-height: 44px; min-width: 0; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: #1f2e5e; }
 .copies { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; font-weight: 600; }
 .copies div { display: flex; align-items: center; gap: 6px; }

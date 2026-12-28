@@ -10,7 +10,8 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const grid = $("#grid"), groups = $("#groups"), tray = $("#tray"), find = $("#find");
   let group = "All", sel = FORMS[0], copies = 1;
-  let day = ""; // The date to write on a bed check sheet, or "" to leave it blank.
+  let day = "";   // The date to write on the form, or "" to leave it blank.
+  let shift = ""; // The shift to write on a contraband log, or "all" for one sheet per shift.
 
   let toastTimer;
   function toast(msg) {
@@ -30,26 +31,49 @@
     } catch {}
   });
 
-  // Where the date line goes on a bed check sheet, in points from the top left.
-  const LINE = { x: 78.7, y: 331.9, size: 11.4 };
+  // What the tick box writes on each kind of form. Positions are in points from
+  // the top left of the page; y is the line the letters sit on.
+  const FILLS = {
+    bedCheck: {
+      label: "Fill in the date and “12-8am Overnight”",
+      page: [612, 792],
+      lines: ({ m, d, y }) => [{ font: "hanken", size: 11.4, x: 78.7, y: 331.9, text: `Date: ${m}/${d}/${y}     12-8am Overnight` }],
+    },
+    contraband: {
+      label: "Fill in the date and shift",
+      page: [792, 612],
+      shifts: ["12-8am", "8-4pm", "4-12am"],
+      lines: ({ m, d, y }, shift) => {
+        const right = `${m}/${d}/${y}     ${shift}`, x = 738 - width("carlito", 10.87, right);
+        const top = [{ font: "carlito", size: 10.87, x, y: 134.5, text: right },
+          { font: "carlitoBold", size: 10.87, x: x - width("carlitoBold", 10.87, "Date: "), y: 134.5, text: "Date: " }];
+        // The seven "Date of Search" boxes already have their slashes printed.
+        const boxes = [241.5, 284.1, 326.7, 369.2, 411.8, 454.4, 497].flatMap(y0 =>
+          [[59.3, m], [74.1, d], [89.1, y.slice(2)]].map(([mid, text]) =>
+            ({ font: "carlito", size: 10, x: mid - width("carlito", 10, text) / 2, y: y0, text })));
+        return [...top, ...boxes];
+      },
+    },
+  };
+  const width = (font, size, text) => [...text].reduce((w, c) => w + LETTERS[font][c][0], 0) * size / 1000;
   const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
-  // The line as letter outlines, so the preview and the PDF come out the same.
-  function dateLine(f, day) {
+  const shiftNow = f => { const s = FILLS[f.fill].shifts; return s ? s[Math.floor(new Date().getHours() / 8)] : ""; };
+  // The writing as letter outlines, so the preview and the PDF come out the same.
+  function marks(f, day, shift) {
     const [y, m, d] = day.split("-");
-    let x = LINE.x;
-    return [...`Date: ${+m}/${+d}/${y}     ${f.stamp}`].map(c => {
-      const [w, path] = LETTERS[c], at = x;
-      x += w * LINE.size / 1000;
-      return { x: at, path };
-    }).filter(g => g.path);
+    return FILLS[f.fill].lines({ y, m: String(+m), d: String(+d) }, shift).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
+      const [w, path] = LETTERS[font][c], at = x;
+      x += w * size / 1000;
+      return { x: at, y, scale: size / 1000, path };
+    })).filter(g => g.path);
   }
 
-  async function download(f, day) {
+  async function download(f, day, shift) {
     let href = url(f), name = f.file;
     if (day) {
-      try { href = await printable(f, 1, day); }
+      try { href = await printable(f, 1, day, shift); }
       catch { return void toast("That didn't load. Check your connection and try again."); }
-      name = name.replace(/\.pdf$/, `-${day}.pdf`);
+      name = name.replace(/\.pdf$/, `-${day}${shift && "-" + (shift === "all" ? "all-shifts" : shift)}.pdf`);
     }
     const a = document.createElement("a");
     a.href = href;
@@ -65,27 +89,32 @@
   });
   // A web page can't set the copy count in the print window, so more than one
   // copy is made by repeating the pages in the PDF that gets printed.
-  async function printable(f, copies, day) {
+  async function printable(f, copies, day, shift) {
     if (copies < 2 && !day) return url(f);
     if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
     const r = await fetch(url(f));
     if (!r.ok) throw new Error(r.status);
-    const src = await PDFLib.PDFDocument.load(await r.arrayBuffer());
-    if (day) for (const page of src.getPages()) for (const g of dateLine(f, day))
-      page.drawSvgPath(g.path, { x: g.x, y: page.getHeight() - LINE.y, scale: LINE.size / 1000, color: PDFLib.rgb(0, 0, 0), borderWidth: 0 });
-    const out = await PDFLib.PDFDocument.create();
-    const pages = Array.from({ length: copies }, () => src.getPageIndices()).flat();
-    for (const p of await out.copyPages(src, pages)) out.addPage(p);
+    const bytes = await r.arrayBuffer(), out = await PDFLib.PDFDocument.create(), sets = [];
+    for (const s of shift === "all" ? FILLS[f.fill].shifts : [shift]) {
+      const src = await PDFLib.PDFDocument.load(bytes);
+      if (day) for (const page of src.getPages()) for (const g of marks(f, day, s))
+        page.drawSvgPath(g.path, { x: g.x, y: page.getHeight() - g.y, scale: g.scale, color: PDFLib.rgb(0, 0, 0), borderWidth: 0 });
+      const n = src.getPageCount();
+      const pages = await out.copyPages(src, Array.from({ length: copies }, () => src.getPageIndices()).flat());
+      sets.push(Array.from({ length: copies }, (_, i) => pages.slice(i * n, (i + 1) * n)));
+    }
+    // Whole sets in order: every shift once, then again for the next copy.
+    for (let i = 0; i < copies; i++) for (const set of sets) set[i].forEach(p => out.addPage(p));
     // Ask the print window for one-sided pages, so copies never share a sheet.
     out.catalog.getOrCreateViewerPreferences().setDuplex(PDFLib.Duplex.Simplex);
     return URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
   }
-  async function print(f, copies, day) {
+  async function print(f, copies, day, shift) {
     // Phones and tablets can't print a PDF from a hidden frame: open it instead.
     if (location.protocol === "file:") return void window.open(url(f), "_blank");
     const tab = matchMedia("(pointer: coarse)").matches && window.open("", "_blank");
     let src;
-    try { src = await printable(f, copies, day); }
+    try { src = await printable(f, copies, day, shift); }
     catch { tab && tab.close(); return void toast("That didn't load. Check your connection and try again."); }
     if (tab) return void (tab.location = src);
     $("#print-frame")?.remove();
@@ -101,7 +130,7 @@
   }
   function use(f, act, copies) {
     if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return; }
-    act === "print" ? print(f, copies, day) : download(f, day);
+    act === "print" ? print(f, copies, day, shift) : download(f, day, shift);
   }
 
   function list() {
@@ -122,12 +151,15 @@
     }).join("") || `<p class="nothing" style="grid-column:1/-1">No sheet matches that. Try another word.</p>`;
   }
   function showTray() {
-    const gone = missing.has(sel.id), off = gone ? "disabled" : "";
+    const gone = missing.has(sel.id), fill = FILLS[sel.fill], off = gone ? "disabled" : "";
     tray.innerHTML = `<div><h2>${esc(sel.name)}</h2><p>${esc(sel.note || "")}</p></div>
       ${gone ? `<div class="paper none" style="--c:${color(sel)[0]}">This sheet hasn't been added yet.</div>`
-        : `<div class="paper" style="--c:${color(sel)[0]}"><img src="assets/previews/${sel.file.replace(/\.pdf$/, ".webp")}" alt="First page of ${esc(sel.name)}"><svg id="stamp" viewBox="0 0 612 792" aria-hidden="true"></svg></div>`}
-      ${sel.stamp && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>Fill in the date and “${esc(sel.stamp)}”</span></label>
-        <label class="day" ${day ? "" : "hidden"}><span>Date</span><input type="date" id="day" value="${day}" required></label></div>` : ""}
+        : `<div class="paper" style="--c:${color(sel)[0]}"><img src="assets/previews/${sel.file.replace(/\.pdf$/, ".webp")}" alt="First page of ${esc(sel.name)}"><svg id="stamp" viewBox="0 0 ${fill ? fill.page.join(" ") : "1 1"}" aria-hidden="true"></svg></div>`}
+      ${fill && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>${fill.label}</span></label>
+        <div id="fill-more" ${day ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="day" value="${day}" required></label>
+        ${fill.shifts ? `<fieldset class="shifts"><legend>Shift</legend>${[...fill.shifts, "all"].map(s =>
+          `<label><input type="radio" name="shift" value="${s}" ${s === shift ? "checked" : ""}><span>${s === "all" ? "Group print: all 3 shifts" : s}</span></label>`).join("")}</fieldset>
+        <p id="group-note" aria-live="polite"></p>` : ""}</div></div>` : ""}
       <div class="copies"><span>Copies to print</span><div>
         <button type="button" data-l2="less" aria-label="Fewer copies" ${off}>−</button><output aria-live="polite">${copies}</output>
         <button type="button" data-l2="more" aria-label="More copies" ${off}>+</button></div></div>
@@ -136,8 +168,9 @@
     showDate();
   }
   function showDate() {
-    const svg = $("#stamp");
-    if (svg) svg.innerHTML = day ? dateLine(sel, day).map(g => `<path transform="translate(${g.x} ${LINE.y}) scale(${LINE.size / 1000})" d="${g.path}"/>`).join("") : "";
+    const svg = $("#stamp"), note = $("#group-note"), all = shift === "all";
+    if (svg) svg.innerHTML = day ? marks(sel, day, all ? FILLS[sel.fill].shifts[0] : shift).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
+    if (note) note.textContent = all ? "Each copy is 3 sheets, one for each shift. The picture shows the first." : "";
   }
   const toTray = () => tray.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" });
   const setCopies = n => { copies = Math.min(100, Math.max(1, n)); tray.querySelector("output").textContent = copies; };
@@ -156,14 +189,14 @@
       find.value = "";
       sel = FORMS.find(f => f.group === group) || FORMS[0];
       copies = 1;
-      day = "";
+      day = shift = "";
       list();
       showTray();
       $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
     } else if (act === "pick") {
       sel = FORMS.find(f => f.id === id);
       copies = 1;
-      day = "";
+      day = shift = "";
       list();
       showTray();
       grid.querySelector(".on button")?.focus({ preventScroll: true });
@@ -176,9 +209,12 @@
   tray.addEventListener("input", e => {
     if (e.target.id === "fill") {
       day = e.target.checked ? today() : "";
+      shift = day && shiftNow(sel);
       $("#day").value = day;
-      tray.querySelector(".day").hidden = !day;
-    } else if (e.target.id === "day" && e.target.value) day = e.target.value;
+      tray.querySelectorAll("[name=shift]").forEach(r => r.checked = r.value === shift);
+      $("#fill-more").hidden = !day;
+    } else if (e.target.name === "shift") shift = e.target.value;
+    else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();
   });
   // A cleared date goes back to the last one, so what shows is what prints.
