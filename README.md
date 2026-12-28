@@ -1,0 +1,26 @@
+# Rising Ground Staff Forms
+
+A plain HTML/CSS/JS site with no build step. Host the folder on any static host.
+
+## Adding the PDFs
+
+Put each blank form in `forms/` with exactly this file name:
+
+| Form | File name |
+| --- | --- |
+| Bed Check Sheets | `bed-check-sheets.pdf` |
+| Sign-In Sheets | `sign-in-sheets.pdf` |
+| Contraband Log Sheets | `contraband-log-sheets.pdf` |
+| Shift Handoff Sheet | `shift-handoff-sheet.pdf` |
+| Visitor Log | `visitor-log.pdf` |
+| Incident Report | `incident-report.pdf` |
+| Room Inspection Checklist | `room-inspection-checklist.pdf` |
+
+Until a PDF is there, its buttons say that the form hasn't been added yet.
+To add, rename or reorder forms, edit `forms.js`.
+
+Only put blank forms here: anything in this folder is public wherever the site is.
+
+## Preview
+
+Run `python3 -m http.server` in this folder and open http://localhost:8000.
