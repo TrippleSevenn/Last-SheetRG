@@ -45,11 +45,14 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 
 #library { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; padding-block: 48px 64px; }
 .list { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-.pick { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.pick h2 { font-size: 34px; line-height: 1.1; }
-.find { flex: 0 1 300px; display: flex; flex-direction: column; gap: 4px; }
-.find label { font-size: 15px; font-weight: 600; }
-.find input { width: 100%; min-height: 46px; padding: 0 14px; border: 1.5px solid #7380a8; border-radius: 10px; background: #fff; color: #1f2e5e; }
+.list h2 { font-size: 34px; line-height: 1.1; }
+.find { display: flex; border: 3px solid #1f2e5e; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgb(31 46 94 / .18); overflow: hidden; }
+.find:focus-within { border-color: #c23a57; box-shadow: 0 0 0 4px rgb(194 58 87 / .25); }
+.find label { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: #1f2e5e; color: #fff; font-size: 19px; font-weight: 700; cursor: text; }
+.find svg { width: 26px; height: 26px; fill: none; stroke: #fdb940; stroke-width: 3; stroke-linecap: round; }
+.find input { flex: 1; min-width: 0; min-height: 60px; padding: 0 18px; border: 0; background: none; color: #1f2e5e; font-size: 20px; }
+.find input:focus-visible { outline: none; }
+.find input::placeholder { color: #4a5a8c; opacity: 1; }
 .groups { display: flex; flex-wrap: wrap; gap: 8px; }
 .groups button { min-height: 44px; padding: 0 18px; border: 1.5px solid #34498a; border-radius: 22px; background: #fff; color: #34498a; font-weight: 600; }
 .groups button[aria-pressed=true] { background: #34498a; color: #fff; }
@@ -124,6 +127,8 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
   .say p { font-size: 18px; }
   .stage { flex-basis: 100%; scale: .58; margin: -110px 0; }
   #library { padding-block: 32px 40px; }
+  .find label { padding: 0 14px; } .find label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .find input { min-height: 56px; padding: 0 12px; font-size: 17px; }
   .list, #tray { flex-basis: 100%; }
   #tray { position: static; }
   .paper img, .paper:has(+ .fill) img { max-height: none; }

@@ -13,7 +13,6 @@ window.FORMS = [
   { id: "visitor-log",     name: "Visitor Log",               file: "visitor-log.pdf",               group: "Front door", note: "Guests, times and why they came" },
   { id: "incident-report", name: "ACS Incident Report",       file: "incident-report.pdf",           group: "Safety", note: "The ACS form, 2 pages" },
   { id: "rg-incident",     name: "Rising Ground Incident Report", file: "rising-ground-incident-report.pdf", group: "Safety", note: "Critical Event Report, Form B" },
-  { id: "room-inspection", name: "Room Inspection Checklist", file: "room-inspection-checklist.pdf", group: "Safety", note: "Room condition checks" },
   { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  group: "Office", note: "Hours worked and time off" },
   { id: "kinship",         name: "Kinship Discharge Form",    file: "kinship-discharge-form.pdf",    group: "Office", note: "Discharge to a kinship resource" },
   { id: "intake-inventory", name: "Intake Inventory Sheet",   file: "intake-inventory-sheet.pdf",    group: "Office", note: "Belongings brought in at intake" },
