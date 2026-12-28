@@ -118,14 +118,23 @@
       group = id;
       list();
       groups.querySelector("[aria-pressed=true]").focus();
-    } else if (act === "pick" || act === "bed") {
-      sel = FORMS.find(f => f.id === (id || "bed-check")) || FORMS[0];
+    } else if (act === "bed") {
+      // Show both floors side by side so staff pick the right one.
+      group = "Overnight";
+      find.value = "";
+      sel = FORMS.find(f => f.group === group) || FORMS[0];
       copies = 1;
       list();
       showTray();
-      if (act === "pick") grid.querySelector(".on button")?.focus({ preventScroll: true });
+      $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+    } else if (act === "pick") {
+      sel = FORMS.find(f => f.id === id);
+      copies = 1;
+      list();
+      showTray();
+      grid.querySelector(".on button")?.focus({ preventScroll: true });
       // On a phone the sheet sits below the list, so go to it.
-      if (act === "bed" || matchMedia("(max-width: 1000px)").matches) toTray();
+      if (matchMedia("(max-width: 1000px)").matches) toTray();
     } else if (act === "less") setCopies(copies - (copies > 10 ? 5 : 1));
     else if (act === "more") setCopies(copies + (copies >= 10 ? 5 : 1));
     else use(sel, act, copies);

@@ -8,7 +8,8 @@ Put each blank form in `forms/` with exactly this file name:
 
 | Form | File name |
 | --- | --- |
-| Bed Check Sheets | `bed-check-sheets.pdf` |
+| Bed Check Sheet, 1st Floor | `bed-check-1st-floor.pdf` |
+| Bed Check Sheet, 2nd Floor | `bed-check-2nd-floor.pdf` |
 | Sign-In Sheets | `sign-in-sheets.pdf` |
 | Contraband Log Sheets | `contraband-log-sheets.pdf` |
 | Shift Handoff Sheet | `shift-handoff-sheet.pdf` |
