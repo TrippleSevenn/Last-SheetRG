@@ -12,6 +12,9 @@
   let group = "All", sel = FORMS[0], copies = 1;
   let day = "";   // The date to write on the form, or "" to leave it blank.
   let shift = ""; // The shift to write on a contraband log, or "all" for one sheet per shift.
+  // Youth names to write on bed check sheets, one sheet each, or null for none.
+  // They stay in this page's memory only: never saved, never sent anywhere.
+  let names = null, shown = 0; // shown: which of them the picture shows
 
   let toastTimer;
   function toast(msg) {
@@ -37,13 +40,21 @@
     bedCheck: {
       label: "Fill in the date and “12-8am Overnight”",
       page: [612, 792],
-      lines: ({ m, d, y }) => [{ font: "hanken", size: 11.4, x: 78.7, y: 331.9, text: `Date: ${m}/${d}/${y}     12-8am Overnight` }],
+      youths: true,
+      lines: ({ date, name }) => [
+        ...(date ? [{ font: "hanken", size: 11.4, x: 78.7, y: 331.9, text: `Date: ${date.m}/${date.d}/${date.y}     12-8am Overnight` }] : []),
+        // Resident Name, then the Name of Youth column for all 17 times.
+        ...(name ? [fit("hanken", 11.4, 132, { x: 166, y: 305.6, text: name }),
+          ...Array.from({ length: 17 }, (_, i) => fit("hanken", 11.2, 106, { x: 155.9, y: 471.4 + i * 14.785, text: name }))] : []),
+      ],
     },
     contraband: {
       label: "Fill in the date and shift",
       page: [792, 612],
       shifts: ["12-8am", "8-4pm", "4-12am"],
-      lines: ({ m, d, y }, shift) => {
+      lines: ({ date, shift }) => {
+        if (!date) return [];
+        const { m, d, y } = date;
         const right = `${m}/${d}/${y}     ${shift}`, x = 738 - width("carlito", 10.87, right);
         const top = [{ font: "carlito", size: 10.87, x, y: 134.5, text: right },
           { font: "carlitoBold", size: 10.87, x: x - width("carlitoBold", 10.87, "Date: "), y: 134.5, text: "Date: " }];
@@ -56,24 +67,45 @@
     },
   };
   const width = (font, size, text) => [...text].reduce((w, c) => w + LETTERS[font][c][0], 0) * size / 1000;
+  // Long names get smaller letters rather than running over the line.
+  const fit = (font, size, room, line) => ({ ...line, font, size: Math.min(size, size * room / width(font, size, line.text)) });
+  // A name in letters the form's font has. Rare accents are dropped; bad lists what can't be written.
+  function clean(name) {
+    const bad = [], has = c => LETTERS.hanken[c];
+    const text = [...name.normalize("NFC").trim().replace(/\s+/g, " ")].map(c => {
+      if (has(c)) return c;
+      const plain = c.normalize("NFD")[0];
+      if (has(plain)) return plain;
+      bad.push(c);
+      return "";
+    }).join("").trim();
+    return { text, bad };
+  }
+  // What to write on each sheet of one copy: one entry per sheet.
+  function sheets() {
+    const shifts = shift === "all" ? FILLS[sel.fill].shifts : [shift];
+    const youths = (names || []).map(n => clean(n).text).filter(Boolean);
+    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name })));
+  }
   const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const shiftNow = f => { const s = FILLS[f.fill].shifts; return s ? s[Math.floor(new Date().getHours() / 8)] : ""; };
   // The writing as letter outlines, so the preview and the PDF come out the same.
-  function marks(f, day, shift) {
+  function marks(f, { day, shift, name }) {
     const [y, m, d] = day.split("-");
-    return FILLS[f.fill].lines({ y, m: String(+m), d: String(+d) }, shift).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
+    return FILLS[f.fill].lines({ date: day && { y, m: String(+m), d: String(+d) }, shift, name }).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
       const [w, path] = LETTERS[font][c], at = x;
       x += w * size / 1000;
       return { x: at, y, scale: size / 1000, path };
     })).filter(g => g.path);
   }
 
-  async function download(f, day, shift) {
+  async function download(f, set) {
+    const { day, shift } = set[0], filled = set.some(s => s.day || s.name);
     let href = url(f), name = f.file;
-    if (day) {
-      try { href = await printable(f, 1, day, shift); }
+    if (filled) {
+      try { href = await printable(f, 1, set); }
       catch { return void toast("That didn't load. Check your connection and try again."); }
-      name = name.replace(/\.pdf$/, `-${day}${shift && "-" + (shift === "all" ? "all-shifts" : shift)}.pdf`);
+      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}.pdf`);
     }
     const a = document.createElement("a");
     a.href = href;
@@ -89,32 +121,33 @@
   });
   // A web page can't set the copy count in the print window, so more than one
   // copy is made by repeating the pages in the PDF that gets printed.
-  async function printable(f, copies, day, shift) {
-    if (copies < 2 && !day) return url(f);
+  async function printable(f, copies, set) {
+    const filled = set.some(s => s.day || s.name);
+    if (copies < 2 && !filled) return url(f);
     if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
     const r = await fetch(url(f));
     if (!r.ok) throw new Error(r.status);
     const bytes = await r.arrayBuffer(), out = await PDFLib.PDFDocument.create(), sets = [];
-    for (const s of shift === "all" ? FILLS[f.fill].shifts : [shift]) {
+    for (const s of set) {
       const src = await PDFLib.PDFDocument.load(bytes);
-      if (day) for (const page of src.getPages()) for (const g of marks(f, day, s))
+      if (filled) for (const page of src.getPages()) for (const g of marks(f, s))
         page.drawSvgPath(g.path, { x: g.x, y: page.getHeight() - g.y, scale: g.scale, color: PDFLib.rgb(0, 0, 0), borderWidth: 0 });
       const n = src.getPageCount();
       const pages = await out.copyPages(src, Array.from({ length: copies }, () => src.getPageIndices()).flat());
       sets.push(Array.from({ length: copies }, (_, i) => pages.slice(i * n, (i + 1) * n)));
     }
-    // Whole sets in order: every shift once, then again for the next copy.
+    // Whole sets in order: every shift or youth once, then again for the next copy.
     for (let i = 0; i < copies; i++) for (const set of sets) set[i].forEach(p => out.addPage(p));
     // Ask the print window for one-sided pages, so copies never share a sheet.
     out.catalog.getOrCreateViewerPreferences().setDuplex(PDFLib.Duplex.Simplex);
     return URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
   }
-  async function print(f, copies, day, shift) {
+  async function print(f, copies, set) {
     // Phones and tablets can't print a PDF from a hidden frame: open it instead.
     if (location.protocol === "file:") return void window.open(url(f), "_blank");
     const tab = matchMedia("(pointer: coarse)").matches && window.open("", "_blank");
     let src;
-    try { src = await printable(f, copies, day, shift); }
+    try { src = await printable(f, copies, set); }
     catch { tab && tab.close(); return void toast("That didn't load. Check your connection and try again."); }
     if (tab) return void (tab.location = src);
     $("#print-frame")?.remove();
@@ -130,7 +163,7 @@
   }
   function use(f, act, copies) {
     if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return; }
-    act === "print" ? print(f, copies, day, shift) : download(f, day, shift);
+    act === "print" ? print(f, copies, sheets()) : download(f, sheets());
   }
 
   function list() {
@@ -159,7 +192,11 @@
         <div id="fill-more" ${day ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="day" value="${day}" required></label>
         ${fill.shifts ? `<fieldset class="shifts"><legend>Shift</legend>${[...fill.shifts, "all"].map(s =>
           `<label><input type="radio" name="shift" value="${s}" ${s === shift ? "checked" : ""}><span>${s === "all" ? "Group print: all 3 shifts" : s}</span></label>`).join("")}</fieldset>
-        <p id="group-note" aria-live="polite"></p>` : ""}</div></div>` : ""}
+        <p id="group-note" class="note" aria-live="polite"></p>` : ""}</div></div>` : ""}
+      ${fill?.youths && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="youths" ${names ? "checked" : ""}><span>Fill in resident names</span></label>
+        <div id="youths-more" ${names ? "" : "hidden"}><div id="names"></div>
+        <button type="button" class="add" data-l2="add">+ Add another resident</button>
+        <p id="youth-note" class="note" aria-live="polite"></p></div></div>` : ""}
       <div class="copies"><span>Copies to print</span><div>
         <button type="button" data-l2="less" aria-label="Fewer copies" ${off}>−</button><output aria-live="polite">${copies}</output>
         <button type="button" data-l2="more" aria-label="More copies" ${off}>+</button></div></div>
@@ -167,13 +204,34 @@
         <button type="button" data-l2="download" ${off}>Download PDF</button></div>`;
     showDate();
   }
+  function showNames() {
+    const box = $("#names");
+    if (box) box.innerHTML = (names || []).map((n, i) => `<div class="youth"><input type="text" data-youth="${i}" value="${esc(n)}" placeholder="Resident ${i + 1} name" aria-label="Resident ${i + 1} name" maxlength="60" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      ${names.length > 1 ? `<button type="button" data-l2="drop" data-id="${i}" aria-label="Remove resident ${i + 1}">×</button>` : ""}</div>`).join("");
+  }
+  function addYouth() {
+    // Go to an empty box if there is one, so blank ones don't pile up.
+    let i = names.findIndex(n => !n.trim());
+    if (i < 0) i = names.push("") - 1;
+    shown = i;
+    showNames();
+    showDate();
+    $(`[data-youth="${i}"]`).focus();
+  }
   function showDate() {
-    const svg = $("#stamp"), note = $("#group-note"), all = shift === "all";
-    if (svg) svg.innerHTML = day ? marks(sel, day, all ? FILLS[sel.fill].shifts[0] : shift).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
+    const svg = $("#stamp"), note = $("#group-note"), all = shift === "all", set = sheets();
+    const name = names ? clean(names[shown] || "").text : "";
+    const now = { ...set[0], name };
+    if (svg) svg.innerHTML = day || name ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
     if (note) note.textContent = all ? "Each copy is 3 sheets, one for each shift. The picture shows the first." : "";
+    const youthNote = $("#youth-note"), n = set.filter(s => s.name).length;
+    tray.querySelector(".now").textContent = n > 1 ? `Print all ${n * copies} sheets` : "Print now";
+    if (!youthNote) return;
+    const bad = [...new Set((names || []).flatMap(x => clean(x).bad))];
+    youthNote.textContent = bad.length ? `This form can't print: ${bad.join(" ")}` : n > 1 ? "Each resident gets their own sheet." : "";
   }
   const toTray = () => tray.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" });
-  const setCopies = n => { copies = Math.min(100, Math.max(1, n)); tray.querySelector("output").textContent = copies; };
+  const setCopies = n => { copies = Math.min(100, Math.max(1, n)); tray.querySelector("output").textContent = copies; showDate(); };
 
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-l2]");
@@ -190,6 +248,7 @@
       sel = FORMS.find(f => f.group === group) || FORMS[0];
       copies = 1;
       day = shift = "";
+      names = null;
       list();
       showTray();
       $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
@@ -197,6 +256,7 @@
       sel = FORMS.find(f => f.id === id);
       copies = 1;
       day = shift = "";
+      names = null;
       list();
       showTray();
       grid.querySelector(".on button")?.focus({ preventScroll: true });
@@ -204,7 +264,14 @@
       if (matchMedia("(max-width: 1000px)").matches) toTray();
     } else if (act === "less") setCopies(copies - (copies > 10 ? 5 : 1));
     else if (act === "more") setCopies(copies + (copies >= 10 ? 5 : 1));
-    else use(sel, act, copies);
+    else if (act === "add") addYouth();
+    else if (act === "drop") {
+      names.splice(+id, 1);
+      shown = Math.min(+id, names.length - 1);
+      showNames();
+      showDate();
+      $(`[data-youth="${shown}"]`).focus();
+    } else use(sel, act, copies);
   });
   tray.addEventListener("input", e => {
     if (e.target.id === "fill") {
@@ -213,9 +280,21 @@
       $("#day").value = day;
       tray.querySelectorAll("[name=shift]").forEach(r => r.checked = r.value === shift);
       $("#fill-more").hidden = !day;
-    } else if (e.target.name === "shift") shift = e.target.value;
+    } else if (e.target.id === "youths") {
+      names = e.target.checked ? [""] : null;
+      shown = 0;
+      showNames();
+      $("#youths-more").hidden = !names;
+      if (names) $("[data-youth]").focus();
+    } else if (e.target.dataset.youth) names[shown = +e.target.dataset.youth] = e.target.value;
+    else if (e.target.name === "shift") shift = e.target.value;
     else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();
+  });
+  // The picture follows whichever name is being typed.
+  tray.addEventListener("focusin", e => { if (e.target.dataset.youth) { shown = +e.target.dataset.youth; showDate(); } });
+  tray.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.isComposing && e.target.dataset.youth && e.target.value.trim()) { e.preventDefault(); addYouth(); }
   });
   // A cleared date goes back to the last one, so what shows is what prints.
   tray.addEventListener("focusout", e => { if (e.target.id === "day" && day) e.target.value = day; });
