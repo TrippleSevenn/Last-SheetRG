@@ -4,9 +4,11 @@
 //   file     the PDF's file name inside forms/
 //   group    Overnight, Front door, Safety, Daily or Office
 //   note     the short line under the name
+//   stamp    bed check sheets only: adds a tick box that writes the date and these words
+//            under Resident Name
 window.FORMS = [
-  { id: "bed-check-1",     name: "Bed Check Sheet, 1st Floor", file: "bed-check-1st-floor.pdf",      group: "Overnight", note: "Overnight room checks, 1st floor" },
-  { id: "bed-check-2",     name: "Bed Check Sheet, 2nd Floor", file: "bed-check-2nd-floor.pdf",      group: "Overnight", note: "Overnight room checks, 2nd floor" },
+  { id: "bed-check-1",     name: "Bed Check Sheet, 1st Floor", file: "bed-check-1st-floor.pdf",      group: "Overnight", note: "Overnight room checks, 1st floor", stamp: "12-8am Overnight" },
+  { id: "bed-check-2",     name: "Bed Check Sheet, 2nd Floor", file: "bed-check-2nd-floor.pdf",      group: "Overnight", note: "Overnight room checks, 2nd floor", stamp: "12-8am Overnight" },
   { id: "sign-in",         name: "Sign-In Sheets",            file: "sign-in-sheets.pdf",            group: "Front door", note: "Staff in and out, by shift" },
   { id: "contraband",      name: "Contraband Log Sheets",     file: "contraband-log-sheets.pdf",     group: "Safety", note: "Items found and who logged them" },
   { id: "shift-handoff",   name: "Shift Handoff Sheet",       file: "shift-handoff-sheet.pdf",       group: "Daily", note: "Handoff from one shift to the next" },
