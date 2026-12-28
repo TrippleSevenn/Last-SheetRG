@@ -82,7 +82,7 @@
   if (location.protocol !== "file:") FORMS.forEach(async f => {
     try {
       const r = await fetch(url(f), { method: "HEAD" });
-      if (r.status === 404 || (r.ok && /text\/html/.test(r.headers.get("content-type") || ""))) missing.add(f.id);
+      if (r.status === 404 || (r.ok && /text\/html/.test(r.headers.get("content-type") || ""))) { missing.add(f.id); dispatchEvent(new Event("rg-missing")); }
     } catch {}
   });
 
@@ -94,20 +94,52 @@
     a.click();
     a.remove();
   }
-  function print(f) {
+  const loadScript = src => new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = no;
+    document.head.append(s);
+  });
+  // A web page can't set the copy count in the print window, so more than one
+  // copy is made by repeating the pages in the PDF that gets printed.
+  async function printable(f, copies) {
+    if (copies < 2) return url(f);
+    if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
+    const r = await fetch(url(f));
+    if (!r.ok) throw new Error(r.status);
+    const src = await PDFLib.PDFDocument.load(await r.arrayBuffer());
+    const out = await PDFLib.PDFDocument.create();
+    const pages = Array.from({ length: copies }, () => src.getPageIndices()).flat();
+    for (const p of await out.copyPages(src, pages)) out.addPage(p);
+    return URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
+  }
+  async function print(f, copies = 1) {
     // Phones and tablets can't print a PDF from a hidden frame: open it instead.
-    if (location.protocol === "file:" || matchMedia("(pointer: coarse)").matches) return void window.open(url(f), "_blank");
+    if (location.protocol === "file:") return void window.open(url(f), "_blank");
+    const tab = matchMedia("(pointer: coarse)").matches && window.open("", "_blank");
+    let src;
+    try { src = await printable(f, copies); }
+    catch { tab && tab.close(); return void toast("That didn't load. Check your connection and try again."); }
+    if (tab) return void (tab.location = src);
     $("#print-frame")?.remove();
     const frame = document.createElement("iframe");
     frame.id = "print-frame";
     frame.title = "Print";
     frame.onload = () => {
       try { frame.contentWindow.focus(); frame.contentWindow.print(); }
-      catch { window.open(url(f), "_blank"); }
+      catch { window.open(src, "_blank"); }
     };
-    frame.src = url(f);
+    frame.src = src;
     document.body.append(frame);
   }
+  // Both layouts go through here. Returns false when the PDF isn't there yet.
+  function use(f, act, copies) {
+    if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return false; }
+    recent = [f.id, ...recent.filter(id => id !== f.id)].slice(0, 12);
+    save("rg-recent", recent);
+    act === "print" ? print(f, copies) : download(f);
+    return true;
+  }
+  window.RG = { use, missing };
 
   document.addEventListener("click", e => {
     const menu = $(".filter[open]");
@@ -124,13 +156,7 @@
       save("rg-favorites", favs);
       render();
       $(`[data-act=star][data-id="${f.id}"]`)?.focus({ preventScroll: true });
-    } else if (missing.has(f.id)) {
-      toast(`${f.name} hasn't been added yet.`);
-    } else {
-      recent = [f.id, ...recent.filter(id => id !== f.id)].slice(0, 12);
-      save("rg-recent", recent);
-      act === "print" ? print(f) : download(f);
-    }
+    } else use(f, act);
   });
   document.addEventListener("keydown", e => {
     const menu = $(".filter[open]");
