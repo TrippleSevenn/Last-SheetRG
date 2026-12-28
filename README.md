@@ -12,7 +12,6 @@ Put each blank form in `forms/` with exactly this file name:
 | Bed Check Sheet, 2nd Floor | `bed-check-2nd-floor.pdf` |
 | Sign-In Sheets | `sign-in-sheets.pdf` |
 | Contraband Log Sheets | `contraband-log-sheets.pdf` |
-| Shift Handoff Sheet | `shift-handoff-sheet.pdf` |
 | Visitor Log | `visitor-log.pdf` |
 | ACS Incident Report | `incident-report.pdf` |
 | Rising Ground Incident Report | `rising-ground-incident-report.pdf` |
