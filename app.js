@@ -197,8 +197,8 @@
         <div id="youths-more" ${names ? "" : "hidden"}><div id="names"></div>
         <button type="button" class="add" data-l2="add">+ Add another resident</button>
         <p id="youth-note" class="note" aria-live="polite"></p></div></div>` : ""}
-      <div class="copies"><span>Copies to print</span><div>
-        <button type="button" data-l2="less" aria-label="Fewer copies" ${off}>−</button><output aria-live="polite">${copies}</output>
+      <div class="copies"><label for="qty">Quantity</label><div>
+        <button type="button" data-l2="less" aria-label="Fewer copies" ${off}>−</button><input type="number" id="qty" min="1" max="100" step="1" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${copies}" ${off}>
         <button type="button" data-l2="more" aria-label="More copies" ${off}>+</button></div></div>
       <div class="acts"><button type="button" class="now" data-l2="print" ${off}>Print now</button>
         <button type="button" data-l2="download" ${off}>Download PDF</button></div>`;
@@ -225,13 +225,18 @@
     if (svg) svg.innerHTML = day || name ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
     if (note) note.textContent = all ? "Each copy is 3 sheets, one for each shift. The picture shows the first." : "";
     const youthNote = $("#youth-note"), n = set.filter(s => s.name).length;
-    tray.querySelector(".now").textContent = n > 1 ? `Print all ${n * copies} sheets` : "Print now";
+    tray.querySelector(".now").textContent = set.length > 1 ? `Print all ${set.length * copies} sheets` : copies > 1 ? `Print ${copies} copies` : "Print now";
     if (!youthNote) return;
     const bad = [...new Set((names || []).flatMap(x => clean(x).bad))];
     youthNote.textContent = bad.length ? `This form can't print: ${bad.join(" ")}` : n > 1 ? "Each resident gets their own sheet." : "";
   }
   const toTray = () => tray.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" });
-  const setCopies = n => { copies = Math.min(100, Math.max(1, n)); tray.querySelector("output").textContent = copies; showDate(); };
+  const setCopies = (n, typing) => {
+    copies = Math.min(100, Math.max(1, Math.floor(n) || 1));
+    // While someone is typing, leave the box alone; it's tidied when they leave it.
+    if (!typing) $("#qty").value = copies;
+    showDate();
+  };
 
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-l2]");
@@ -262,8 +267,8 @@
       grid.querySelector(".on button")?.focus({ preventScroll: true });
       // On a phone the sheet sits below the list, so go to it.
       if (matchMedia("(max-width: 1000px)").matches) toTray();
-    } else if (act === "less") setCopies(copies - (copies > 10 ? 5 : 1));
-    else if (act === "more") setCopies(copies + (copies >= 10 ? 5 : 1));
+    } else if (act === "less") setCopies(copies - 1);
+    else if (act === "more") setCopies(copies + 1);
     else if (act === "add") addYouth();
     else if (act === "drop") {
       names.splice(+id, 1);
@@ -274,6 +279,7 @@
     } else use(sel, act, copies);
   });
   tray.addEventListener("input", e => {
+    if (e.target.id === "qty") return setCopies(e.target.value, true);
     if (e.target.id === "fill") {
       day = e.target.checked ? today() : "";
       shift = day && shiftNow(sel);
@@ -291,13 +297,17 @@
     else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();
   });
-  // The picture follows whichever name is being typed.
-  tray.addEventListener("focusin", e => { if (e.target.dataset.youth) { shown = +e.target.dataset.youth; showDate(); } });
+  // The picture follows whichever name is being typed; the quantity is ready to type over.
+  tray.addEventListener("focusin", e => { if (e.target.id === "qty") e.target.select(); if (e.target.dataset.youth) { shown = +e.target.dataset.youth; showDate(); } });
   tray.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "qty") e.target.blur();
     if (e.key === "Enter" && !e.isComposing && e.target.dataset.youth && e.target.value.trim()) { e.preventDefault(); addYouth(); }
   });
   // A cleared date goes back to the last one, so what shows is what prints.
-  tray.addEventListener("focusout", e => { if (e.target.id === "day" && day) e.target.value = day; });
+  tray.addEventListener("focusout", e => {
+    if (e.target.id === "day" && day) e.target.value = day;
+    if (e.target.id === "qty") e.target.value = copies;
+  });
   find.addEventListener("input", list);
 
   const intro = $("#intro"), scene = $("#scene");
