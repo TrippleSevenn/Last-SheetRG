@@ -107,6 +107,10 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 .youth button, .add { min-height: 44px; border: 1.5px solid #a9b4d1; border-radius: 9px; background: none; color: #fff; }
 .youth button { flex: none; width: 44px; font-size: 22px; }
 .add { font-weight: 700; }
+.mdy { display: grid; grid-template-columns: 1fr 52px 78px; gap: 6px; }
+.mdy label { display: grid; gap: 4px; min-width: 0; font-size: 15px; }
+.mdy select, .mdy input { width: 100%; height: 44px; padding: 0 4px; border: 0; border-radius: 9px; background: #fff; color: #1f2e5e; font-family: inherit; font-size: 17px; }
+.mdy input { text-align: center; border: 2px solid #fdb940; }
 .day input { min-height: 44px; min-width: 0; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: #1f2e5e; }
 .copies { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; font-weight: 600; }
 .copies[hidden] { display: none; }

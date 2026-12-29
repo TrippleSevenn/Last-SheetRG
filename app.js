@@ -15,7 +15,7 @@
   // Youth names to write on bed check sheets, one sheet each, or null for none.
   // They stay in this page's memory only: never saved, never sent anywhere.
   let dept = null; // The department name to write on the form, or null for none.
-  let end = null;  // The "Period Ended" date, "" until one is picked, or null for none.
+  let end = null;  // The "Period Ended" date as { m, d, y }, d "" until typed, or null for none.
   let names = null, shown = 0; // shown: which of them the picture shows
 
   let toastTimer;
@@ -43,10 +43,11 @@
       timesheet: true,
       page: [612, 792],
       lines: ({ dept, end }) => {
-        const [y, m, d] = end.split("-");
         return [
           ...(dept ? [fit("liberation", 11, 240, { x: 60, y: 133.4, text: dept })] : []),
-          ...(end ? [{ font: "liberation", size: 11, x: 378, y: 112, text: `${+m}/${+d}/${y}` }] : []),
+          // With no day typed there's a gap, so it can be written in by hand.
+          ...(!end ? [] : end.d ? [{ font: "liberation", size: 11, x: 378, y: 112, text: `${end.m}/${end.d}/${end.y}` }]
+            : [[378, `${end.m}/`], [418, `/${end.y}`]].map(([x, text]) => ({ font: "liberation", size: 11, x, y: 112, text }))),
         ];
       },
     },
@@ -98,8 +99,12 @@
   function sheets() {
     const shifts = shift === "all" ? FILLS[sel.fill].shifts : [shift];
     const youths = (names || []).map(n => clean(n).text).filter(Boolean);
-    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name, dept: clean(dept || "", "liberation").text, end: end || "" })));
+    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name, dept: clean(dept || "", "liberation").text, end: end && { ...end, d: endDay() } })));
   }
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  // The day typed for "Period Ended", or "" if there isn't one or that month doesn't have it.
+  const lastDay = () => new Date(end.y, end.m, 0).getDate();
+  const endDay = () => /^\d+$/.test(end.d) && +end.d >= 1 && +end.d <= lastDay() ? +end.d : "";
   const written = set => set.some(s => s.day || s.name || s.dept || s.end);
   const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const shiftNow = f => { const s = FILLS[f.fill].shifts; return s ? s[Math.floor(new Date().getHours() / 8)] : ""; };
@@ -119,7 +124,7 @@
     if (filled) {
       try { href = await printable(f, 1, set); }
       catch { return void toast("That didn't load. Check your connection and try again."); }
-      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}${set[0].dept ? "-with-department" : ""}${set[0].end && "-period-ended-" + set[0].end}.pdf`);
+      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}${set[0].dept ? "-with-department" : ""}${set[0].end ? "-period-ended-" + [set[0].end.y, set[0].end.m, set[0].end.d].filter(Boolean).map(n => String(n).padStart(2, "0")).join("-") : ""}.pdf`);
     }
     const a = document.createElement("a");
     a.href = href;
@@ -206,7 +211,10 @@
         <div id="dept-more" ${dept !== null ? "" : "hidden"}><input type="text" id="dept-name" value="${esc(dept || "")}" placeholder="Type department name" aria-label="Department name" maxlength="60" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
         <p id="dept-note" class="note" aria-live="polite"></p></div></div>
         <div class="fill"><label class="tick"><input type="checkbox" id="end" ${end !== null ? "checked" : ""}><span>Fill in period ended</span></label>
-        <div id="end-more" ${end !== null ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="end-date" value="${end || ""}"></label></div></div>` : ""}
+        <div id="end-more" ${end !== null ? "" : "hidden"}><div class="mdy"><label><span>Month</span><select id="end-m">${MONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join("")}</select></label>
+        <label><span>Day</span><input type="text" id="end-d" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="done"></label>
+        <label><span>Year</span><select id="end-y">${[-1, 0, 1].map(n => new Date().getFullYear() + n).map(y => `<option>${y}</option>`).join("")}</select></label></div>
+        <p id="end-note" class="note" aria-live="polite"></p></div></div>` : ""}
       ${fill?.label && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>${fill.label}</span></label>
         <div id="fill-more" ${day ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="day" value="${day}" required></label>
         ${fill.shifts ? `<fieldset class="shifts"><legend>Shift</legend>${[...fill.shifts, "all"].map(s =>
@@ -250,6 +258,8 @@
     if (note) note.textContent = all ? "One sheet for each shift. The picture shows the first." : "";
     const deptNote = $("#dept-note"), badDept = [...new Set(clean(dept || "", "liberation").bad)];
     if (deptNote) deptNote.textContent = badDept.length ? `This form can't print: ${badDept.join(" ")}` : "";
+    const endNote = $("#end-note");
+    if (endNote && end) endNote.textContent = endDay() ? "" : /^0?$/.test(end.d) ? "Type the day." : `${MONTHS[end.m - 1]} ${end.y} has ${lastDay()} days. Check the day.`;
     const youthNote = $("#youth-note"), n = set.filter(s => s.name).length;
     tray.querySelector(".now").textContent = set.length > 1 ? `Print all ${set.length * copies} sheets` : copies > 1 ? `Print ${copies} copies` : "Print now";
     if (!youthNote) return;
@@ -328,11 +338,14 @@
       if (dept !== null) $("#dept-name").focus();
     } else if (e.target.id === "dept-name") dept = e.target.value;
     else if (e.target.id === "end") {
-      end = e.target.checked ? "" : null;
-      $("#end-date").value = "";
-      $("#end-more").hidden = end === null;
-      if (end !== null) $("#end-date").focus();
-    } else if (e.target.id === "end-date") end = e.target.value;
+      const now = new Date();
+      end = e.target.checked ? { m: now.getMonth() + 1, d: "", y: now.getFullYear() } : null;
+      $("#end-more").hidden = !end;
+      if (end) {
+        for (const k of "mdy") $(`#end-${k}`).value = end[k];
+        $("#end-d").focus();
+      }
+    } else if (/^end-[mdy]$/.test(e.target.id)) end[e.target.id.slice(-1)] = e.target.id === "end-d" ? e.target.value.trim() : +e.target.value;
     else if (e.target.name === "shift") shift = e.target.value;
     else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();
@@ -340,7 +353,7 @@
   // The picture follows whichever name is being typed; the quantity is ready to type over.
   tray.addEventListener("focusin", e => { if (e.target.id === "qty") e.target.select(); if (e.target.dataset.youth) { shown = +e.target.dataset.youth; showDate(); } });
   tray.addEventListener("keydown", e => {
-    if (e.key === "Enter" && ["qty", "dept-name"].includes(e.target.id)) e.target.blur();
+    if (e.key === "Enter" && ["qty", "dept-name", "end-d"].includes(e.target.id)) e.target.blur();
     if (e.key === "Enter" && !e.isComposing && e.target.dataset.youth && e.target.value.trim()) { e.preventDefault(); addYouth(); }
   });
   // A cleared date goes back to the last one, so what shows is what prints.
