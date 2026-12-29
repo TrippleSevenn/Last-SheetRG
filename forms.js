@@ -19,5 +19,4 @@ window.FORMS = [
   { id: "discharge-inventory", name: "Discharge Inventory Sheet", file: "discharge-inventory-sheet.pdf", group: "Office", note: "Belongings taken at discharge" },
   { id: "pex-voucher",     name: "PEX Card Voucher",          file: "pex-card-voucher.pdf",          group: "Office", note: "Purchases made on a PEX card" },
   { id: "hold-review",     name: "Supervisory Therapeutic Hold Review", file: "therapeutic-hold-review.pdf", group: "Safety", note: "Supervisor review after a hold" },
-  { id: "completed-by",    name: "Completed By Page",         file: "completed-by-page.pdf",         group: "Office", note: "Signature, title and date page" },
 ];

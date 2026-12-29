@@ -21,7 +21,6 @@ Put each blank form in `forms/` with exactly this file name:
 | Discharge Inventory Sheet | `discharge-inventory-sheet.pdf` |
 | PEX Card Voucher | `pex-card-voucher.pdf` |
 | Supervisory Therapeutic Hold Review | `therapeutic-hold-review.pdf` |
-| Completed By Page | `completed-by-page.pdf` |
 
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.
