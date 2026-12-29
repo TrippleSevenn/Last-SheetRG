@@ -15,6 +15,7 @@
   // Youth names to write on bed check sheets, one sheet each, or null for none.
   // They stay in this page's memory only: never saved, never sent anywhere.
   let dept = null; // The department name to write on the form, or null for none.
+  let end = null;  // The "Period Ended" date, "" until one is picked, or null for none.
   let names = null, shown = 0; // shown: which of them the picture shows
 
   let toastTimer;
@@ -39,9 +40,15 @@
   // the top left of the page; y is the line the letters sit on.
   const FILLS = {
     timeAccrual: {
-      dept: true,
+      timesheet: true,
       page: [612, 792],
-      lines: ({ dept }) => dept ? [fit("liberation", 11, 240, { x: 60, y: 133.4, text: dept })] : [],
+      lines: ({ dept, end }) => {
+        const [y, m, d] = end.split("-");
+        return [
+          ...(dept ? [fit("liberation", 11, 240, { x: 60, y: 133.4, text: dept })] : []),
+          ...(end ? [{ font: "liberation", size: 11, x: 378, y: 112, text: `${+m}/${+d}/${y}` }] : []),
+        ];
+      },
     },
     bedCheck: {
       label: "Fill in the date and “12-8am Overnight”",
@@ -91,15 +98,15 @@
   function sheets() {
     const shifts = shift === "all" ? FILLS[sel.fill].shifts : [shift];
     const youths = (names || []).map(n => clean(n).text).filter(Boolean);
-    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name, dept: clean(dept || "", "liberation").text })));
+    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name, dept: clean(dept || "", "liberation").text, end: end || "" })));
   }
-  const written = set => set.some(s => s.day || s.name || s.dept);
+  const written = set => set.some(s => s.day || s.name || s.dept || s.end);
   const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const shiftNow = f => { const s = FILLS[f.fill].shifts; return s ? s[Math.floor(new Date().getHours() / 8)] : ""; };
   // The writing as letter outlines, so the preview and the PDF come out the same.
-  function marks(f, { day, shift, name, dept }) {
+  function marks(f, { day, shift, name, dept, end }) {
     const [y, m, d] = day.split("-");
-    return FILLS[f.fill].lines({ date: day && { y, m: String(+m), d: String(+d) }, shift, name, dept }).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
+    return FILLS[f.fill].lines({ date: day && { y, m: String(+m), d: String(+d) }, shift, name, dept, end }).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
       const [w, path] = LETTERS[font][c], at = x;
       x += w * size / 1000;
       return { x: at, y, scale: size / 1000, path };
@@ -112,7 +119,7 @@
     if (filled) {
       try { href = await printable(f, 1, set); }
       catch { return void toast("That didn't load. Check your connection and try again."); }
-      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}${set[0].dept ? "-with-department" : ""}.pdf`);
+      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}${set[0].dept ? "-with-department" : ""}${set[0].end && "-period-ended-" + set[0].end}.pdf`);
     }
     const a = document.createElement("a");
     a.href = href;
@@ -195,9 +202,11 @@
     tray.innerHTML = `<div><h2>${esc(sel.name)}</h2><p>${esc(sel.note || "")}</p></div>
       ${gone ? `<div class="paper none" style="--c:${color(sel)[0]}">This sheet hasn't been added yet.</div>`
         : `<div class="paper" style="--c:${color(sel)[0]}"><img src="assets/previews/${sel.file.replace(/\.pdf$/, ".webp")}" alt="First page of ${esc(sel.name)}"><svg id="stamp" viewBox="0 0 ${fill ? fill.page.join(" ") : "1 1"}" aria-hidden="true"></svg></div>`}
-      ${fill?.dept && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="dept" ${dept !== null ? "checked" : ""}><span>Fill in department name</span></label>
+      ${fill?.timesheet && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="dept" ${dept !== null ? "checked" : ""}><span>Fill in department name</span></label>
         <div id="dept-more" ${dept !== null ? "" : "hidden"}><input type="text" id="dept-name" value="${esc(dept || "")}" placeholder="Type department name" aria-label="Department name" maxlength="60" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <p id="dept-note" class="note" aria-live="polite"></p></div></div>` : ""}
+        <p id="dept-note" class="note" aria-live="polite"></p></div></div>
+        <div class="fill"><label class="tick"><input type="checkbox" id="end" ${end !== null ? "checked" : ""}><span>Fill in period ended</span></label>
+        <div id="end-more" ${end !== null ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="end-date" value="${end || ""}"></label></div></div>` : ""}
       ${fill?.label && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>${fill.label}</span></label>
         <div id="fill-more" ${day ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="day" value="${day}" required></label>
         ${fill.shifts ? `<fieldset class="shifts"><legend>Shift</legend>${[...fill.shifts, "all"].map(s =>
@@ -237,7 +246,7 @@
     if (counted) $("#qty").value = copies = 1;
     const name = names ? clean(names[shown] || "").text : "";
     const now = { ...set[0], name };
-    if (svg) svg.innerHTML = day || name || now.dept ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
+    if (svg) svg.innerHTML = day || name || now.dept || now.end ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
     if (note) note.textContent = all ? "One sheet for each shift. The picture shows the first." : "";
     const deptNote = $("#dept-note"), badDept = [...new Set(clean(dept || "", "liberation").bad)];
     if (deptNote) deptNote.textContent = badDept.length ? `This form can't print: ${badDept.join(" ")}` : "";
@@ -271,7 +280,7 @@
       copies = 1;
       day = shift = "";
       names = null;
-      dept = null;
+      dept = end = null;
       list();
       showTray();
       $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
@@ -280,7 +289,7 @@
       copies = 1;
       day = shift = "";
       names = null;
-      dept = null;
+      dept = end = null;
       list();
       showTray();
       grid.querySelector(".on button")?.focus({ preventScroll: true });
@@ -318,6 +327,12 @@
       $("#dept-more").hidden = dept === null;
       if (dept !== null) $("#dept-name").focus();
     } else if (e.target.id === "dept-name") dept = e.target.value;
+    else if (e.target.id === "end") {
+      end = e.target.checked ? "" : null;
+      $("#end-date").value = "";
+      $("#end-more").hidden = end === null;
+      if (end !== null) $("#end-date").focus();
+    } else if (e.target.id === "end-date") end = e.target.value;
     else if (e.target.name === "shift") shift = e.target.value;
     else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();

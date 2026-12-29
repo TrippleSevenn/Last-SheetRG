@@ -88,8 +88,8 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 32px; cursor: pointer; }
 .tick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #fdb940; cursor: pointer; }
 .day { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#fill-more, #youths-more, #dept-more { display: grid; gap: 12px; }
-#fill-more[hidden], #youths-more[hidden], #dept-more[hidden] { display: none; }
+#fill-more, #youths-more, #dept-more, #end-more { display: grid; gap: 12px; }
+#fill-more[hidden], #youths-more[hidden], #dept-more[hidden], #end-more[hidden] { display: none; }
 .shifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .shifts legend { margin-bottom: 6px; padding: 0; }
 .shifts label { position: relative; }
