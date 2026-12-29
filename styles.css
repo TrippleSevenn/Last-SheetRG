@@ -88,8 +88,8 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 32px; cursor: pointer; }
 .tick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #fdb940; cursor: pointer; }
 .day { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#fill-more, #youths-more { display: grid; gap: 12px; }
-#fill-more[hidden], #youths-more[hidden] { display: none; }
+#fill-more, #youths-more, #dept-more { display: grid; gap: 12px; }
+#fill-more[hidden], #youths-more[hidden], #dept-more[hidden] { display: none; }
 .shifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .shifts legend { margin-bottom: 6px; padding: 0; }
 .shifts label { position: relative; }
@@ -103,7 +103,7 @@ a { color: #34498a; } a:hover { color: #1f2e5e; }
 .fill + .fill { margin-top: -4px; }
 #names { display: grid; gap: 8px; }
 .youth { display: flex; gap: 8px; }
-.youth input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: #1f2e5e; }
+.youth input, #dept-name { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: #1f2e5e; }
 .youth button, .add { min-height: 44px; border: 1.5px solid #a9b4d1; border-radius: 9px; background: none; color: #fff; }
 .youth button { flex: none; width: 44px; font-size: 22px; }
 .add { font-weight: 700; }
