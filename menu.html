@@ -17,11 +17,11 @@
 </div></header>
 <main class="wide">
   <h1>Weekly Menu</h1>
-  <p class="how">Pick the week, type in the food, then print. Press Enter to go to the next box.</p>
+  <ol class="how"><li>Pick the week</li><li>Click a box and choose or type the food</li><li>Print</li></ol>
   <div class="week">
     <div role="group" aria-label="Pick the week"><button type="button" data-week="0">This week</button><button type="button" data-week="1">Next week</button></div>
-    <label>Or pick a date <input type="date" id="start"></label>
-    <button type="button" id="juice">Add “fresh fruit &amp; juice” to every breakfast and lunch</button>
+    <label>Other week <input type="date" id="start"></label>
+    <button type="button" id="juice">Add “fresh fruit &amp; juice” to all breakfasts and lunches</button>
   </div>
   <div class="days" id="days" role="group" aria-label="Pick the day"></div>
   <div class="sheet-wrap"><svg id="menu-pic" role="img" aria-label="The menu as it will print"></svg><div id="fields"></div></div>
@@ -37,6 +37,7 @@
 <script src="assets/letters.js"></script>
 <script src="menu-sheet.js"></script>
 <script src="print.js"></script>
+<script src="menu-foods.js"></script>
 <script src="menu.js"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ Put each blank form in `forms/` with exactly this file name:
 | Supervisory Therapeutic Hold Review | `therapeutic-hold-review.pdf` |
 
 The Weekly Menu has its own page, `menu.html`, where the food is typed in. Its layout is in
-`menu-sheet.js`; after changing it, run `node tools/weekly-menu.js` to remake the blank PDF.
+`menu-sheet.js` and the foods it offers are in `menu-foods.js`; after changing the layout, run `node tools/weekly-menu.js` to remake the blank PDF.
 
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.

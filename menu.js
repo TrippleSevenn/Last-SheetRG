@@ -3,7 +3,7 @@
 (() => {
   const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, clean, sheet, svg, pdf } = window.MENU;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), qty = $("#qty");
-  const JUICE = "fresh fruit & juice";
+  const FOODS = window.FOODS, WITH = window.WITH_MEALS, JUICE = WITH.breakfast;
   let data = { title: "NEW VIEW" }, red = [], day = 0, week = "", kept = true;
   const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%";
   pic.setAttribute("viewBox", `0 0 ${PAGE.join(" ")}`);
@@ -50,14 +50,14 @@
     data.year = split ? `${a.getFullYear()} - ${b.getFullYear()}` : String(a.getFullYear());
     week = [a.getFullYear(), a.getMonth() + 1, a.getDate()].map(n => String(n).padStart(2, "0")).join("-");
     $("#start").value = week;
+    document.querySelectorAll("[data-week]").forEach(b => b.setAttribute("aria-pressed", String(at(0)) === String(satOf(b.dataset.week))));
     fill();
   }
+  // The Saturday that starts this week (0) or next week (1).
+  const satOf = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 1) % 7 + 7 * n); };
   $(".week").addEventListener("click", e => {
     const b = e.target.closest("[data-week]");
-    if (!b) return;
-    const d = new Date();
-    d.setDate(d.getDate() + 7 * b.dataset.week);
-    setWeek(d);
+    if (b) setWeek(satOf(b.dataset.week));
   });
   $("#start").addEventListener("change", e => {
     const [y, m, d] = e.target.value.split("-").map(Number);
@@ -70,7 +70,7 @@
     });
     kept = false;
     fill();
-    toast("Added. Type the rest above it in each box.");
+    toast("Added to every breakfast and lunch.");
   });
 
   // A box with only the fruit and juice line opens with the cursor on a new line
@@ -80,8 +80,38 @@
     const t = e.target;
     if (t.dataset.id && t.value === JUICE) { t.value = "\n" + JUICE; t.setSelectionRange(0, 0); }
     grow(t);
+    offer(t);
   });
-  fields.addEventListener("focusout", e => { if (e.target.dataset.id) { e.target.style.height = ""; e.target.scrollTop = 0; } });
+  fields.addEventListener("focusout", e => { if (e.target.dataset.id) { e.target.style.height = ""; e.target.scrollTop = 0; picks.remove(); } });
+
+  // The usual foods for the open box, fewer as more is typed.
+  const picks = document.createElement("div");
+  picks.className = "picks";
+  function offer(t) {
+    const f = FIELDS[t.dataset.id];
+    picks.remove();
+    if (!f?.row) return;
+    const typed = t.value.replace(JUICE, "").toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const found = FOODS[f.row.id].filter(x => typed.every(w => x.toLowerCase().includes(w)));
+    if (!found.length || (typed.length && found[0].toLowerCase().split(/[\s,]+/).join() === typed.join())) return;
+    picks.innerHTML = found.map(() => `<button type="button" tabindex="-1"></button>`).join("");
+    found.forEach((x, i) => picks.children[i].textContent = x);
+    t.after(picks);
+    // Open upward when there's no room above the print bar.
+    picks.classList.remove("up");
+    picks.classList.toggle("up", picks.getBoundingClientRect().bottom > $(".dock").getBoundingClientRect().top);
+    picks.classList.toggle("end", f.day > 4);
+  }
+  picks.addEventListener("mousedown", e => e.preventDefault()); // Keep the box open while choosing.
+  picks.addEventListener("click", e => {
+    const b = e.target.closest("button"), t = picks.parentElement?.querySelector("textarea");
+    if (!b || !t) return;
+    const also = WITH[FIELDS[t.dataset.id].row.id];
+    t.value = data[t.dataset.id] = b.textContent + (also ? "\n" + also : "");
+    kept = false;
+    draw();
+    goNext(t);
+  });
   // While typing, the box gets taller so nothing is hidden.
   function grow(t) {
     if (!t.dataset.id) return;
@@ -94,17 +124,22 @@
     kept = false;
     grow(t);
     draw();
+    offer(t);
   });
   fields.addEventListener("keydown", e => {
     // Enter goes on to the next box; Shift and Enter starts a new line.
+    if (e.key === "Escape") picks.remove();
     if (e.key !== "Enter" || e.shiftKey || e.isComposing || !e.target.dataset.id) return;
     e.preventDefault();
-    const seen = [...fields.querySelectorAll("textarea")].filter(t => t.offsetParent), next = seen[seen.indexOf(e.target) + 1];
+    goNext(e.target);
+  });
+  function goNext(t) {
+    const seen = [...fields.querySelectorAll("textarea")].filter(x => x.offsetParent && FIELDS[x.dataset.id].row), next = seen[seen.indexOf(t) + 1];
     if (next) return next.focus();
     if (matchMedia("(max-width: 900px)").matches && day < 6) return goDay(day + 1);
-    e.target.blur();
+    t.blur();
     $("#print").focus();
-  });
+  }
   fields.addEventListener("click", e => {
     const id = e.target.dataset.red;
     if (!id) return;
@@ -149,12 +184,11 @@
     } else if (b.id === "clear" && confirm("Clear the whole menu and start over?")) {
       data = { title: "NEW VIEW" };
       red = [];
-      week = $("#start").value = "";
       kept = true;
-      fill();
+      setWeek(satOf(0));
     }
   });
   // Nothing is saved, so ask before leaving a menu that hasn't been printed.
   addEventListener("beforeunload", e => { if (!kept) e.preventDefault(); });
-  fill();
+  setWeek(satOf(0));
 })();
