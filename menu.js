@@ -1,0 +1,160 @@
+// The Weekly Menu page: type on the menu, then print it. What's typed stays in
+// this page's memory only: never saved, never sent anywhere.
+(() => {
+  const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, clean, sheet, svg, pdf } = window.MENU;
+  const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), qty = $("#qty");
+  const JUICE = "fresh fruit & juice";
+  let data = { title: "NEW VIEW" }, red = [], day = 0, week = "", kept = true;
+  const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%";
+  pic.setAttribute("viewBox", `0 0 ${PAGE.join(" ")}`);
+  fields.innerHTML = Object.entries(FIELDS).map(([id, f]) => {
+    const date = id.startsWith("date-"), name = f.row ? f.row.name : f.label;
+    return `<div class="box-in empty${f.left ? " left" : ""}${date ? " date" : ""}${f.row ? "" : " short"}" data-box="${id}"
+      style="--x:${pct(f.x, 0)};--y:${pct(f.y, 1)};--w:${pct(f.w, 0)};--h:${pct(f.h, 1)}${f.row ? `;--dark:${f.row.dark};--pale:${f.row.pale}` : ""}">
+      <span>${name}</span><textarea data-id="${id}" aria-label="${f.label}" maxlength="${f.max}" rows="1" autocomplete="off" spellcheck="${!!f.row}" enterkeyhint="next" placeholder="${f.row ? f.row.id === "notes" ? "Note" : "Type food" : ""}"></textarea>
+      ${f.row?.id === "notes" ? `<button type="button" class="red" data-red="${id}" aria-pressed="false" aria-label="${f.label}: print in red">Red</button>` : ""}</div>`;
+  }).join("");
+  const input = id => fields.querySelector(`[data-id="${id}"]`);
+
+  function draw() {
+    pic.innerHTML = svg(sheet(data, red));
+    for (const box of fields.children) {
+      const id = box.dataset.box, f = FIELDS[id];
+      box.classList.toggle("empty", !(data[id] || "").trim());
+      box.classList.toggle("red-on", red.includes(id));
+      box.classList.toggle("away", f.day !== undefined && f.day !== day);
+      box.querySelector(".red")?.setAttribute("aria-pressed", red.includes(id));
+    }
+    days.innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${i}" aria-pressed="${i === day}">${d}<small></small></button>`).join("");
+    days.querySelectorAll("small").forEach((el, i) => el.textContent = data[`date-${i}`] || "");
+    const bad = [...new Set(Object.values(data).flatMap(t => clean(t).bad))];
+    $("#menu-note").textContent = bad.length ? `The menu can't print: ${bad.join(" ")}` : "";
+    const n = copies();
+    $("#print").textContent = n > 1 ? `Print ${n} menus` : "Print menu";
+  }
+  // Puts data back into the boxes after something other than typing changed it.
+  function fill() {
+    fields.querySelectorAll("textarea").forEach(t => t.value = data[t.dataset.id] || "");
+    draw();
+  }
+  const copies = () => Math.min(100, Math.max(1, Math.floor(qty.value) || 1));
+
+  // Menu weeks run Saturday to Friday: any date picks the week it falls in.
+  function setWeek(date) {
+    const at = i => new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getDay() + 1) % 7 + i);
+    const long = d => `${d.toLocaleDateString("en-US", { month: "long" })} ${d.getDate()}${[11, 12, 13].includes(d.getDate()) ? "th" : ["th", "st", "nd", "rd"][d.getDate() % 10] || "th"}`;
+    const short = d => `${d.getMonth() + 1}/${d.getDate()}`, a = at(0), b = at(6), split = a.getFullYear() !== b.getFullYear();
+    DAYS.forEach((_, i) => data[`date-${i}`] = short(at(i)));
+    data.range = `${long(a)}${split ? `, ${a.getFullYear()}` : ""} - ${long(b)}, ${b.getFullYear()}`;
+    data.weekOf = short(a);
+    data.year = split ? `${a.getFullYear()} - ${b.getFullYear()}` : String(a.getFullYear());
+    week = [a.getFullYear(), a.getMonth() + 1, a.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+    $("#start").value = week;
+    fill();
+  }
+  $(".week").addEventListener("click", e => {
+    const b = e.target.closest("[data-week]");
+    if (!b) return;
+    const d = new Date();
+    d.setDate(d.getDate() + 7 * b.dataset.week);
+    setWeek(d);
+  });
+  $("#start").addEventListener("change", e => {
+    const [y, m, d] = e.target.value.split("-").map(Number);
+    if (y > 1999) setWeek(new Date(y, m - 1, d));
+  });
+  $("#juice").addEventListener("click", () => {
+    for (const row of ["breakfast", "lunch"]) DAYS.forEach((_, i) => {
+      const id = `${row}-${i}`, t = (data[id] || "").trim();
+      if (!t.toLowerCase().includes(JUICE)) data[id] = t ? `${t}\n${JUICE}` : JUICE;
+    });
+    kept = false;
+    fill();
+    toast("Added. Type the rest above it in each box.");
+  });
+
+  // A box with only the fruit and juice line opens with the cursor on a new line
+  // above it. A click moves the cursor after the box opens, so it's put back.
+  fields.addEventListener("click", e => { if (e.target.value === "\n" + JUICE) e.target.setSelectionRange(0, 0); });
+  fields.addEventListener("focusin", e => {
+    const t = e.target;
+    if (t.dataset.id && t.value === JUICE) { t.value = "\n" + JUICE; t.setSelectionRange(0, 0); }
+    grow(t);
+  });
+  fields.addEventListener("focusout", e => { if (e.target.dataset.id) { e.target.style.height = ""; e.target.scrollTop = 0; } });
+  // While typing, the box gets taller so nothing is hidden.
+  function grow(t) {
+    if (!t.dataset.id) return;
+    t.style.height = "";
+    if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 4 + "px";
+  }
+  fields.addEventListener("input", e => {
+    const t = e.target;
+    data[t.dataset.id] = t.value;
+    kept = false;
+    grow(t);
+    draw();
+  });
+  fields.addEventListener("keydown", e => {
+    // Enter goes on to the next box; Shift and Enter starts a new line.
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || !e.target.dataset.id) return;
+    e.preventDefault();
+    const seen = [...fields.querySelectorAll("textarea")].filter(t => t.offsetParent), next = seen[seen.indexOf(e.target) + 1];
+    if (next) return next.focus();
+    if (matchMedia("(max-width: 900px)").matches && day < 6) return goDay(day + 1);
+    e.target.blur();
+    $("#print").focus();
+  });
+  fields.addEventListener("click", e => {
+    const id = e.target.dataset.red;
+    if (!id) return;
+    red = red.includes(id) ? red.filter(r => r !== id) : [...red, id];
+    draw();
+  });
+  function goDay(i) {
+    day = i;
+    draw();
+    input(`breakfast-${i}`).focus();
+  }
+  days.addEventListener("click", e => {
+    const b = e.target.closest("[data-day]");
+    if (!b) return;
+    day = +b.dataset.day;
+    draw();
+    days.children[day].focus({ preventScroll: true });
+  });
+
+  async function make() {
+    if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
+    return URL.createObjectURL(new Blob([await pdf(PDFLib, sheet(data, red), copies())], { type: "application/pdf" }));
+  }
+  qty.addEventListener("input", draw);
+  qty.addEventListener("focus", () => qty.select());
+  qty.addEventListener("blur", () => qty.value = copies());
+  $(".dock").addEventListener("click", async e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.step) { qty.value = Math.min(100, Math.max(1, copies() + +b.dataset.step)); draw(); }
+    else if (b.id === "print") { printPdf(make); kept = true; }
+    else if (b.id === "download") {
+      let href;
+      try { href = await make(); } catch { return void toast("That didn't load. Check your connection and try again."); }
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `weekly-menu${week && "-" + week}.pdf`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      kept = true;
+    } else if (b.id === "clear" && confirm("Clear the whole menu and start over?")) {
+      data = { title: "NEW VIEW" };
+      red = [];
+      week = $("#start").value = "";
+      kept = true;
+      fill();
+    }
+  });
+  // Nothing is saved, so ask before leaving a menu that hasn't been printed.
+  addEventListener("beforeunload", e => { if (!kept) e.preventDefault(); });
+  fill();
+})();

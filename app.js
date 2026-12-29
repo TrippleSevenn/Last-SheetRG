@@ -4,7 +4,6 @@
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const COLORS = { Overnight: ["#C23A57", "#F8DFE4"], "Front door": ["#34498A", "#DFE5F5"], Safety: ["#E8743B", "#FCE4D6"], Daily: ["#C98A12", "#FDEDC8"], Office: ["#2F7D6B", "#DCEFEA"] };
   const url = f => "forms/" + encodeURIComponent(f.file);
-  const toastEl = $("#toast");
   const color = f => COLORS[f.group] || COLORS.Daily;
   const GROUPS = ["All", ...Object.keys(COLORS).filter(g => FORMS.some(f => f.group === g))];
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,14 +16,6 @@
   let dept = null; // The department name to write on the form, or null for none.
   let end = null;  // The "Period Ended" date as { m, d, y }, d "" until typed, or null for none.
   let names = null, shown = 0; // shown: which of them the picture shows
-
-  let toastTimer;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 4000);
-  }
 
   // Find out up front which PDFs are really there, so a missing one gives a
   // clear message rather than a broken download.
@@ -133,13 +124,6 @@
     a.click();
     a.remove();
   }
-  const loadScript = src => new Promise((ok, no) => {
-    const s = document.createElement("script");
-    s.src = src; s.onload = ok; s.onerror = no;
-    document.head.append(s);
-  });
-  // A web page can't set the copy count in the print window, so more than one
-  // copy is made by repeating the pages in the PDF that gets printed.
   async function printable(f, copies, set) {
     const filled = written(set);
     if (copies < 2 && !filled) return url(f);
@@ -162,23 +146,8 @@
     return URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
   }
   async function print(f, copies, set) {
-    // Phones and tablets can't print a PDF from a hidden frame: open it instead.
-    if (location.protocol === "file:") return void window.open(url(f), "_blank");
-    const tab = matchMedia("(pointer: coarse)").matches && window.open("", "_blank");
-    let src;
-    try { src = await printable(f, copies, set); }
-    catch { tab && tab.close(); return void toast("That didn't load. Check your connection and try again."); }
-    if (tab) return void (tab.location = src);
-    $("#print-frame")?.remove();
-    const frame = document.createElement("iframe");
-    frame.id = "print-frame";
-    frame.title = "Print";
-    frame.onload = () => {
-      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
-      catch { window.open(src, "_blank"); }
-    };
-    frame.src = src;
-    document.body.append(frame);
+      if (location.protocol === "file:") return void window.open(url(f), "_blank");
+    printPdf(() => printable(f, copies, set));
   }
   function use(f, act, copies) {
     if (missing.has(f.id)) { toast(`${f.name} hasn't been added yet.`); return; }
@@ -198,7 +167,7 @@
           <div class="lift">${esc(f.name)}<div class="lines" style="background:repeating-linear-gradient(90deg,transparent 0 ${col}px,#8C99BF ${col}px ${col + 1}px),repeating-linear-gradient(transparent 0 10px,#8C99BF 10px 11px)"></div></div>
         </div></div></div>
         <div class="about"><div><h3>${esc(f.name)}</h3><p>${esc(f.note || "")}</p></div>
-        <button type="button" data-l2="pick" data-id="${f.id}" aria-label="${on ? "Selected: " : "Get "}${esc(f.name)}">${on ? "Selected" : "Get this sheet"}</button></div>
+        <button type="button" data-l2="pick" data-id="${f.id}" aria-label="${on ? "Selected: " : "Get "}${esc(f.name)}">${f.page ? "Fill in and print" : on ? "Selected" : "Get this sheet"}</button></div>
       </article>`;
     }).join("") || `<p class="nothing" style="grid-column:1/-1">No sheet matches that. Try another word.</p>`;
   }
@@ -295,7 +264,9 @@
       showTray();
       $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
     } else if (act === "pick") {
-      sel = FORMS.find(f => f.id === id);
+      const f = FORMS.find(f => f.id === id);
+      if (f.page) return void (location.href = f.page); // It has a page of its own.
+      sel = f;
       copies = 1;
       day = shift = "";
       names = null;

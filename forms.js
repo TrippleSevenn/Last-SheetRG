@@ -5,6 +5,7 @@
 //   group    Overnight, Front door, Safety, Office or Daily (a group with no forms has no button)
 //   note     the short line under the name
 //   fill     adds tick boxes that write on the form, like the date; see FILLS in app.js
+//   page     its own page to fill it in on, instead of the panel at the side
 window.FORMS = [
   { id: "bed-check-1",     name: "Bed Check Sheet, 1st Floor", file: "bed-check-1st-floor.pdf",      group: "Overnight", note: "Overnight room checks, 1st floor", fill: "bedCheck" },
   { id: "bed-check-2",     name: "Bed Check Sheet, 2nd Floor", file: "bed-check-2nd-floor.pdf",      group: "Overnight", note: "Overnight room checks, 2nd floor", fill: "bedCheck" },
@@ -19,4 +20,5 @@ window.FORMS = [
   { id: "discharge-inventory", name: "Discharge Inventory Sheet", file: "discharge-inventory-sheet.pdf", group: "Office", note: "Belongings taken at discharge" },
   { id: "pex-voucher",     name: "PEX Card Voucher",          file: "pex-card-voucher.pdf",          group: "Office", note: "Purchases made on a PEX card" },
   { id: "hold-review",     name: "Supervisory Therapeutic Hold Review", file: "therapeutic-hold-review.pdf", group: "Safety", note: "Supervisor review after a hold" },
+  { id: "weekly-menu",     name: "Weekly Menu",               file: "weekly-menu.pdf",               group: "Office", note: "Type in the food, then print", page: "menu.html" },
 ];

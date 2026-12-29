@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Menu | Rising Ground</title>
+<meta name="description" content="Type in the week's food and print the menu.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a href="index.html" aria-label="Rising Ground staff forms"><img src="assets/logo.svg" width="978" height="400" alt=""></a>
+  <nav aria-label="Main"><a href="index.html#library">← All sheets</a></nav>
+</div></header>
+<main class="wide">
+  <h1>Weekly Menu</h1>
+  <p class="how">Pick the week, type in the food, then print. Press Enter to go to the next box.</p>
+  <div class="week">
+    <div role="group" aria-label="Pick the week"><button type="button" data-week="0">This week</button><button type="button" data-week="1">Next week</button></div>
+    <label>Or pick a date <input type="date" id="start"></label>
+    <button type="button" id="juice">Add “fresh fruit &amp; juice” to every breakfast and lunch</button>
+  </div>
+  <div class="days" id="days" role="group" aria-label="Pick the day"></div>
+  <div class="sheet-wrap"><svg id="menu-pic" role="img" aria-label="The menu as it will print"></svg><div id="fields"></div></div>
+  <p id="menu-note" role="status"></p>
+</main>
+<div class="dock"><div class="wide">
+  <button type="button" id="clear">Clear all</button>
+  <div class="qty"><label for="qty">Quantity</label><button type="button" data-step="-1" aria-label="Fewer copies">−</button><input type="number" id="qty" min="1" max="100" inputmode="numeric" autocomplete="off" value="1"><button type="button" data-step="1" aria-label="More copies">+</button></div>
+  <button type="button" id="download">Download PDF</button>
+  <button type="button" id="print">Print menu</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/letters.js"></script>
+<script src="menu-sheet.js"></script>
+<script src="print.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>
