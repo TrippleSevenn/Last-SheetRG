@@ -14,6 +14,7 @@
   let shift = ""; // The shift to write on a contraband log, or "all" for one sheet per shift.
   // Youth names to write on bed check sheets, one sheet each, or null for none.
   // They stay in this page's memory only: never saved, never sent anywhere.
+  let dept = false; // Write the department name on the form?
   let names = null, shown = 0; // shown: which of them the picture shows
 
   let toastTimer;
@@ -37,6 +38,11 @@
   // What the tick box writes on each kind of form. Positions are in points from
   // the top left of the page; y is the line the letters sit on.
   const FILLS = {
+    timeAccrual: {
+      dept: "Fill in department name",
+      page: [612, 792],
+      lines: ({ dept }) => dept ? [{ font: "liberation", size: 11, x: 60, y: 133.4, text: "New View" }] : [],
+    },
     bedCheck: {
       label: "Fill in the date and “12-8am Overnight”",
       page: [612, 792],
@@ -85,14 +91,15 @@
   function sheets() {
     const shifts = shift === "all" ? FILLS[sel.fill].shifts : [shift];
     const youths = (names || []).map(n => clean(n).text).filter(Boolean);
-    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name })));
+    return shifts.flatMap(shift => (youths.length ? youths : [""]).map(name => ({ day, shift, name, dept })));
   }
+  const written = set => set.some(s => s.day || s.name || s.dept);
   const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const shiftNow = f => { const s = FILLS[f.fill].shifts; return s ? s[Math.floor(new Date().getHours() / 8)] : ""; };
   // The writing as letter outlines, so the preview and the PDF come out the same.
-  function marks(f, { day, shift, name }) {
+  function marks(f, { day, shift, name, dept }) {
     const [y, m, d] = day.split("-");
-    return FILLS[f.fill].lines({ date: day && { y, m: String(+m), d: String(+d) }, shift, name }).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
+    return FILLS[f.fill].lines({ date: day && { y, m: String(+m), d: String(+d) }, shift, name, dept }).flatMap(({ font, size, x, y, text }) => [...text].map(c => {
       const [w, path] = LETTERS[font][c], at = x;
       x += w * size / 1000;
       return { x: at, y, scale: size / 1000, path };
@@ -100,12 +107,12 @@
   }
 
   async function download(f, set) {
-    const { day, shift } = set[0], filled = set.some(s => s.day || s.name);
+    const { day, shift } = set[0], filled = written(set);
     let href = url(f), name = f.file;
     if (filled) {
       try { href = await printable(f, 1, set); }
       catch { return void toast("That didn't load. Check your connection and try again."); }
-      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}.pdf`);
+      name = name.replace(/\.pdf$/, `${day && "-" + day}${shift && "-" + (set.length > 1 ? "all-shifts" : shift)}${set.some(s => s.name) ? "-with-names" : ""}${set[0].dept ? "-new-view" : ""}.pdf`);
     }
     const a = document.createElement("a");
     a.href = href;
@@ -122,7 +129,7 @@
   // A web page can't set the copy count in the print window, so more than one
   // copy is made by repeating the pages in the PDF that gets printed.
   async function printable(f, copies, set) {
-    const filled = set.some(s => s.day || s.name);
+    const filled = written(set);
     if (copies < 2 && !filled) return url(f);
     if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
     const r = await fetch(url(f));
@@ -188,7 +195,8 @@
     tray.innerHTML = `<div><h2>${esc(sel.name)}</h2><p>${esc(sel.note || "")}</p></div>
       ${gone ? `<div class="paper none" style="--c:${color(sel)[0]}">This sheet hasn't been added yet.</div>`
         : `<div class="paper" style="--c:${color(sel)[0]}"><img src="assets/previews/${sel.file.replace(/\.pdf$/, ".webp")}" alt="First page of ${esc(sel.name)}"><svg id="stamp" viewBox="0 0 ${fill ? fill.page.join(" ") : "1 1"}" aria-hidden="true"></svg></div>`}
-      ${fill && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>${fill.label}</span></label>
+      ${fill?.dept && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="dept" ${dept ? "checked" : ""}><span>${fill.dept}</span></label></div>` : ""}
+      ${fill?.label && !gone ? `<div class="fill"><label class="tick"><input type="checkbox" id="fill" ${day ? "checked" : ""}><span>${fill.label}</span></label>
         <div id="fill-more" ${day ? "" : "hidden"}><label class="day"><span>Date</span><input type="date" id="day" value="${day}" required></label>
         ${fill.shifts ? `<fieldset class="shifts"><legend>Shift</legend>${[...fill.shifts, "all"].map(s =>
           `<label><input type="radio" name="shift" value="${s}" ${s === shift ? "checked" : ""}><span>${s === "all" ? "Group print: all 3 shifts" : s}</span></label>`).join("")}</fieldset>
@@ -227,7 +235,7 @@
     if (counted) $("#qty").value = copies = 1;
     const name = names ? clean(names[shown] || "").text : "";
     const now = { ...set[0], name };
-    if (svg) svg.innerHTML = day || name ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
+    if (svg) svg.innerHTML = day || name || dept ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
     if (note) note.textContent = all ? "One sheet for each shift. The picture shows the first." : "";
     const youthNote = $("#youth-note"), n = set.filter(s => s.name).length;
     tray.querySelector(".now").textContent = set.length > 1 ? `Print all ${set.length * copies} sheets` : copies > 1 ? `Print ${copies} copies` : "Print now";
@@ -259,6 +267,7 @@
       copies = 1;
       day = shift = "";
       names = null;
+      dept = false;
       list();
       showTray();
       $("#library").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
@@ -267,6 +276,7 @@
       copies = 1;
       day = shift = "";
       names = null;
+      dept = false;
       list();
       showTray();
       grid.querySelector(".on button")?.focus({ preventScroll: true });
@@ -298,6 +308,7 @@
       $("#youths-more").hidden = !names;
       if (names) $("[data-youth]").focus();
     } else if (e.target.dataset.youth) names[shown = +e.target.dataset.youth] = e.target.value;
+    else if (e.target.id === "dept") dept = e.target.checked;
     else if (e.target.name === "shift") shift = e.target.value;
     else if (e.target.id === "day" && e.target.value) day = e.target.value;
     showDate();

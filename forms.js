@@ -4,7 +4,7 @@
 //   file     the PDF's file name inside forms/
 //   group    Overnight, Front door, Safety, Office or Daily (a group with no forms has no button)
 //   note     the short line under the name
-//   fill     adds a tick box that writes the date on the form; see FILLS in app.js
+//   fill     adds tick boxes that write on the form, like the date; see FILLS in app.js
 window.FORMS = [
   { id: "bed-check-1",     name: "Bed Check Sheet, 1st Floor", file: "bed-check-1st-floor.pdf",      group: "Overnight", note: "Overnight room checks, 1st floor", fill: "bedCheck" },
   { id: "bed-check-2",     name: "Bed Check Sheet, 2nd Floor", file: "bed-check-2nd-floor.pdf",      group: "Overnight", note: "Overnight room checks, 2nd floor", fill: "bedCheck" },
@@ -13,7 +13,7 @@ window.FORMS = [
   { id: "visitor-log",     name: "Visitor Log",               file: "visitor-log.pdf",               group: "Front door", note: "Guests, times and why they came" },
   { id: "incident-report", name: "ACS Incident Report",       file: "incident-report.pdf",           group: "Safety", note: "The ACS form, 2 pages" },
   { id: "rg-incident",     name: "Rising Ground Incident Report", file: "rising-ground-incident-report.pdf", group: "Safety", note: "Critical Event Report, Form B" },
-  { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  group: "Office", note: "Hours worked and time off" },
+  { id: "time-accrual",    name: "Time and Accrual Records",  file: "time-and-accrual-records.pdf",  group: "Office", note: "Hours worked and time off", fill: "timeAccrual" },
   { id: "kinship",         name: "Kinship Discharge Form",    file: "kinship-discharge-form.pdf",    group: "Office", note: "Discharge to a kinship resource" },
   { id: "intake-inventory", name: "Intake Inventory Sheet",   file: "intake-inventory-sheet.pdf",    group: "Office", note: "Belongings brought in at intake" },
   { id: "discharge-inventory", name: "Discharge Inventory Sheet", file: "discharge-inventory-sheet.pdf", group: "Office", note: "Belongings taken at discharge" },
