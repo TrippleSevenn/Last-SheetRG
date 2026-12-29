@@ -220,10 +220,15 @@
   }
   function showDate() {
     const svg = $("#stamp"), note = $("#group-note"), all = shift === "all", set = sheets();
+    // Names and group print already decide how many sheets there are, so the
+    // quantity goes away and counts as one.
+    const counted = !!names || all;
+    tray.querySelector(".copies").hidden = counted;
+    if (counted) $("#qty").value = copies = 1;
     const name = names ? clean(names[shown] || "").text : "";
     const now = { ...set[0], name };
     if (svg) svg.innerHTML = day || name ? marks(sel, now).map(g => `<path transform="translate(${g.x} ${g.y}) scale(${g.scale})" d="${g.path}"/>`).join("") : "";
-    if (note) note.textContent = all ? "Each copy is 3 sheets, one for each shift. The picture shows the first." : "";
+    if (note) note.textContent = all ? "One sheet for each shift. The picture shows the first." : "";
     const youthNote = $("#youth-note"), n = set.filter(s => s.name).length;
     tray.querySelector(".now").textContent = set.length > 1 ? `Print all ${set.length * copies} sheets` : copies > 1 ? `Print ${copies} copies` : "Print now";
     if (!youthNote) return;
