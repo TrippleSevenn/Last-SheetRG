@@ -1,6 +1,6 @@
 // The Staff Schedule page: tap or type names on the two-week schedule, then print it.
-// The names, and the list of names to pick from, are saved in this browser only. They're
-// never sent anywhere, and never belong in this site's files: the site is public.
+// It starts with full-time staff in their usual places, from schedule-names.js. Changes
+// are saved in this browser only, and never sent anywhere.
 (() => {
   const $ = s => document.querySelector(s), { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf } = window.SCHEDULE, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), KEY = "staff-schedule";
@@ -41,7 +41,6 @@
     pic.innerHTML = svg(sheet(data, all));
     days.innerHTML = all.map((date, i) => `<button type="button" data-day="${i}" aria-pressed="${i === day}">${DAY_NAMES[i % 7].slice(0, 3)}<small>${date.split("/").slice(0, 2).join("/")}</small></button>`).join("");
     for (const cell of fields.children) cell.classList.toggle("away", +cell.dataset.day !== day);
-    $("#no-names").hidden = names.staff.length + names.sup.length > 0;
     document.querySelectorAll("[data-period]").forEach(b => b.setAttribute("aria-pressed", start === period(+b.dataset.period)));
     const bad = [...new Set(Object.entries(data).flatMap(([id, t]) => clean(t, FOOT[id] ? "hankenBold" : WORDING[id]?.font).bad))];
     $("#menu-note").textContent = bad.length ? `The schedule can't print: ${bad.join(" ")}` : "";
@@ -76,6 +75,8 @@
   function load() {
     ready = false;
     take(stored());
+    // A browser without a usual schedule gets the site's, around anything already typed.
+    if (window.STAFF && !Object.keys(usual).length) use(new Map(Object.entries(window.STAFF)));
     fill();
     ready = true;
   }
@@ -281,6 +282,10 @@
     const from = new URLSearchParams(raw);
     if (!from.has("staff") && !from.has("sup")) return;
     history.replaceState(null, "", location.pathname);
+    toast(use(from, true) ? "Your full-time staff are in place." : "Your names are ready. Click any line to pick one.");
+  }
+  // Takes in names, and the usual schedule if it's there. ask: offer to start over.
+  function use(from, ask) {
     for (const k of ["staff", "sup"]) for (const n of (from.get(k) || "").split(",").map(n => n.trim().slice(0, 40)))
       if (n && !names[k].some(o => same(o, n))) names[k].push(n);
     for (const k in names) names[k].sort((a, b) => a.localeCompare(b));
@@ -293,12 +298,12 @@
         if (name) usual[`${i / 21 | 0}-${(i / 3 | 0) % 7}-${i % 3}-${s}`] = name.slice(0, 36) + (c > "Z" && c !== "_" ? " OC" : "");
       }));
       // Other names here already: offer a fresh start, or fill in around them.
-      if (ids.some(id => data[id] && data[id] !== usual[id]) && confirm("There's already a schedule here. Start a new one with only full-time staff in place? Cancel keeps it.")) data = {};
+      if (ask && ids.some(id => data[id] && data[id] !== usual[id]) && confirm("There's already a schedule here. Start a new one with only full-time staff in place? Cancel keeps it.")) data = {};
       place();
       fill();
     }
     remember();
-    toast(tours.length === 42 ? "Your full-time staff are in place." : "Your names are ready. Click any line to pick one.");
+    return tours.length === 42;
   }
   function linked() {
     setup();

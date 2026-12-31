@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Staff Schedule | Rising Ground</title>
 <meta name="description" content="Fill in the two-week staff schedule and print it.">
@@ -20,7 +21,6 @@
   <h1>Staff Schedule</h1>
   <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and pick or type a name</li><li>Print</li></ol>
   <p class="saved">Everything on the schedule can be changed, headings and dates too: just click it. It saves by itself on this computer until you click Clear.</p>
-  <p id="no-names" hidden><b>No staff names in this browser yet.</b> Open your setup link here once and they'll fill in. Or just type them: they'll be saved for next time.</p>
   <div class="week">
     <div role="group" aria-label="Pick the 2 weeks"><button type="button" data-period="0">These 2 weeks</button><button type="button" data-period="1">Next 2 weeks</button></div>
     <label>Other start <input type="date" id="start"></label>
@@ -50,6 +50,7 @@
 <script src="schedule-sheet.js"></script>
 <script src="print.js"></script>
 <script src="dock.js"></script>
+<script src="schedule-names.js"></script>
 <script src="schedule.js"></script>
 </body>
 </html>
