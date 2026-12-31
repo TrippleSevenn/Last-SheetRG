@@ -26,7 +26,7 @@ The Weekly Menu has its own page, `menu.html`, where the food is typed in. Its l
 `menu-sheet.js` and the foods it offers are in `menu-foods.js`; after changing the layout, run `node tools/weekly-menu.js` to remake the blank PDF.
 
 The Staff Schedule works the same way: `schedule.html`, with its layout in `schedule-sheet.js`; after changing it, run
-`node tools/staff-schedule.js`. Never put staff names in these files: they're typed in and stay in the browser.
+`node tools/staff-schedule.js`. Never put staff names in these files: they're typed in, or come from a private setup link (`schedule.html#staff=Ann,Bob&sup=MS. LEE`), and stay in the browser.
 
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.

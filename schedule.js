@@ -1,21 +1,30 @@
 // The Staff Schedule page: tap or type names on the two-week schedule, then print it.
-// The names, and the list of names to tap, are saved in this browser only. They're
+// The names, and the list of names to pick from, are saved in this browser only. They're
 // never sent anywhere, and never belong in this site's files: the site is public.
 (() => {
-  const $ = s => document.querySelector(s), { PAGE, DAYS, TOURS, FIELDS, FOOT, sheet, pdf } = window.SCHEDULE, { clean, svg } = window.DRAW;
+  const $ = s => document.querySelector(s), { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf } = window.SCHEDULE, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), KEY = "staff-schedule";
   let data = {}, names = { staff: [], sup: [] }, start = "", day = 0, ready = false, typing = false;
   const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%", ids = Object.keys(FIELDS);
   const DAY_NAMES = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   pic.setAttribute("viewBox", `0 0 ${PAGE.join(" ")}`);
+  // A box for retyping printed words; the second week's headings are the first's again.
+  const box = p => `--x:${pct(p.x, 0)};--y:${pct(p.y, 1)};--w:${pct(p.w, 0)};--h:${pct(p.h, 1)}`;
+  const word = (id, label, week = 0, cls = "") => { const f = WORDING[id]; return `<input class="word ${cls}" data-id="${id}" style="${box(f.places[week] || f.places[0])}" aria-label="${label}" maxlength="${f.max}" autocomplete="off" spellcheck="false" tabindex="-1">`; };
+  for (let i = 0; i < 14; i++) fields.insertAdjacentHTML("beforeend", `<div class="top" data-day="${i}">${["day", "date"].map(k => {
+    const which = `Week ${(i / 7 | 0) + 1} ${DAY_NAMES[i % 7]}`;
+    return `<div>${word(k.toUpperCase(), `${k} column heading`, i / 7 | 0, `head${i % 7 ? " again" : ""}`)}${word(`${k}-${i}`, `${which}, ${k}`)}</div>`;
+  }).join("")}</div>`);
   for (let i = 0; i < 14; i++) TOURS.forEach((tour, t) => {
     const w = i / 7 | 0, d = i % 7;
-    fields.insertAdjacentHTML("beforeend", `<div class="cell" data-day="${i}"><h2>${tour}</h2>${[0, 1, 2, 3, 4].map(s => {
+    fields.insertAdjacentHTML("beforeend", `<div class="cell" data-day="${i}"><div class="title">${word(`T${t + 1}`, `Tour ${t + 1} heading`, w, `head${d ? " again" : ""}`)}${word(`H${t + 1}`, `Tour ${t + 1} hours`, w, `head${d ? " again" : ""}`)}</div>${[0, 1, 2, 3, 4].map(s => {
       const id = `${w}-${d}-${t}-${s}`, f = FIELDS[id], who = f.sup ? "Supervisor" : `Staff ${s + 1}`;
-      return `<div class="slot${f.sup ? " sup" : ""}" style="--x:${pct(f.x, 0)};--y:${pct(f.y, 1)};--w:${pct(f.w, 0)};--h:${pct(f.h, 1)}"><span>${f.sup ? "SUP" : s + 1}</span><input data-id="${id}" aria-label="Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, ${who}" maxlength="${f.max}" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${f.sup ? "Supervisor" : "Name"}"></div>`;
+      return `<div class="slot${f.sup ? " sup" : ""}" >${word(`n-${id}`, `Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, what line ${s + 1} is called`)}<input class="name" style="${box(f)}" data-id="${id}" aria-label="Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, ${who}" maxlength="${f.max}" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${f.sup ? "Pick supervisor" : "Pick a name"}"></div>`;
     }).join("")}</div>`);
   });
-  const inputs = [...document.querySelectorAll("input[data-id]")];
+  const inputs = [...document.querySelectorAll("input[data-id]")], lines = inputs.filter(t => FIELDS[t.dataset.id]);
+  // What a box holds: what was typed, or for printed words, what they say already.
+  const auto = id => id.startsWith("date-") ? dates()[id.slice(5)] : WORDING[id]?.text || "", now = id => data[id] ?? auto(id);
 
   // Schedules run two weeks from a Saturday, counted from the one that began 12/19/26.
   const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
@@ -33,13 +42,13 @@
     days.innerHTML = all.map((date, i) => `<button type="button" data-day="${i}" aria-pressed="${i === day}">${DAY_NAMES[i % 7].slice(0, 3)}<small>${date.split("/").slice(0, 2).join("/")}</small></button>`).join("");
     for (const cell of fields.children) cell.classList.toggle("away", +cell.dataset.day !== day);
     document.querySelectorAll("[data-period]").forEach(b => b.setAttribute("aria-pressed", start === period(+b.dataset.period)));
-    const bad = [...new Set(Object.entries(data).flatMap(([id, t]) => clean(t, FOOT[id] && "hankenBold").bad))];
+    const bad = [...new Set(Object.entries(data).flatMap(([id, t]) => clean(t, FOOT[id] ? "hankenBold" : WORDING[id]?.font).bad))];
     $("#menu-note").textContent = bad.length ? `The schedule can't print: ${bad.join(" ")}` : "";
     remember();
   }
   // Puts data back into the boxes after something other than typing changed it.
   function fill() {
-    inputs.forEach(t => t.value = data[t.dataset.id] || "");
+    inputs.forEach(t => t.value = now(t.dataset.id));
     $("#start").value = start;
     draw();
   }
@@ -51,6 +60,8 @@
     const text = (t, max) => typeof t === "string" ? t.slice(0, max) : "", list = l => Array.isArray(l) ? l.map(n => text(n, 40).trim()).filter(Boolean).slice(0, 200) : [];
     data = {};
     for (const id of [...ids, ...Object.keys(FOOT)]) { const t = text(old?.data?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) data[id] = t; }
+    // Printed words may be emptied, so an empty one counts.
+    for (const id in WORDING) if (typeof old?.data?.[id] === "string") data[id] = text(old.data[id], WORDING[id].max);
     names = { staff: list(old?.names?.staff), sup: list(old?.names?.sup) };
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
     // An empty schedule from before is no use with old dates.
@@ -66,16 +77,20 @@
     ready = true;
   }
 
-  // Dates
+  // Dates. Picking other weeks writes them all again, over any that were retyped.
+  function move(to) {
+    start = to;
+    for (const id in data) if (id.startsWith("date-")) delete data[id];
+    fill();
+  }
   $(".week").addEventListener("click", e => {
     const b = e.target.closest("[data-period]");
-    if (b) { start = period(+b.dataset.period); fill(); }
+    if (b) move(period(+b.dataset.period));
   });
   $("#start").addEventListener("change", e => {
     if (!(+e.target.value.slice(0, 4) > 1999)) return;
     const d = dateOf(e.target.value);
-    start = iso(dateOf(e.target.value, -((d.getDay() + 1) % 7)));
-    fill();
+    move(iso(dateOf(e.target.value, -((d.getDay() + 1) % 7))));
   });
   $("#copy").addEventListener("click", () => {
     const one = ids.filter(id => id[0] === "0"), two = id => "1" + id.slice(1);
@@ -86,8 +101,8 @@
     toast("Week 1 copied to week 2.");
   });
 
-  // Names used before, to tap. Notes after a name, like OC or @6, aren't part of it.
-  const listOf = id => names[FIELDS[id].sup ? "sup" : "staff"];
+  // Names to pick from: ones used before, or from a setup link. Notes after a name, like OC or @6, aren't part of it.
+  const listOf = id => names[FIELDS[id]?.sup ? "sup" : "staff"];
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   function learn(id) {
     if (!FIELDS[id]) return;
@@ -102,6 +117,7 @@
   function offer(t) {
     const id = t.dataset.id, f = FIELDS[id];
     picks.remove();
+    if (FOOT[id]) return offerMore(t);
     if (!f) return;
     const list = listOf(id), now = t.value.trim(), others = [0, 1, 2, 3].map(s => `${f.week}-${f.d}-${f.t}-${s}`).filter(o => o !== id);
     // All of them until something's typed; not anyone already on this tour.
@@ -124,20 +140,33 @@
       add(picks, "Empty this line", "extra", "empty");
     }
     if (!list.length && !now) picks.innerHTML = "<p>Type a name. Next time, it'll be here to tap.</p>";
-    if (!picks.children.length) return;
+    if (picks.children.length) show(t);
+  }
+  // Per-diems and vacation take several names.
+  function offerMore(t) {
+    const has = t.value.split(",").map(n => n.trim().toLowerCase());
+    picks.innerHTML = "";
+    for (const n of names.staff) if (!has.includes(n.toLowerCase())) {
+      const b = document.createElement("button");
+      b.type = "button"; b.tabIndex = -1; b.textContent = n; b.dataset.act = "more";
+      picks.append(b);
+    }
+    if (picks.children.length) show(t);
+  }
+  function show(t) {
     t.after(picks);
-    picks.classList.remove("end");
-    picks.style.marginTop = "";
-    if (matchMedia("(max-width: 1100px)").matches) return;
-    // To the left when there's no room on the right, and higher when the print bar is in the way.
-    const box = picks.getBoundingClientRect(), over = box.bottom + 8 - $(".dock").getBoundingClientRect().top;
-    picks.classList.toggle("end", box.right > innerWidth - 8);
-    if (over > 0) picks.style.marginTop = -Math.min(over, box.top - 8) + "px";
+    if (!FIELDS[t.dataset.id] || matchMedia("(max-width: 1100px)").matches) return void picks.scrollIntoView({ block: "nearest" });
+    // Right of the line, or left when there's no room; higher when the print bar is in the way.
+    const line = t.getBoundingClientRect(), page = fields.getBoundingClientRect(), { width: w, height: h } = picks.getBoundingClientRect();
+    const right = line.right + 10 + w < innerWidth - 8, end = $(".dock").getBoundingClientRect().top - 8;
+    picks.style.setProperty("--px", (right ? line.right + 10 : line.left - w - line.width * .4) - page.left + "px");
+    picks.style.setProperty("--py", Math.max(8, Math.min(line.top, end - h)) - page.top + "px");
   }
   picks.addEventListener("mousedown", e => e.preventDefault()); // Keep the line open while choosing.
   picks.addEventListener("click", e => {
-    const b = e.target.closest("button"), t = picks.parentElement?.querySelector("input");
+    const b = e.target.closest("button"), t = picks.previousElementSibling;
     if (!b || !t) return;
+    if (b.dataset.act === "more") { set(t, [t.value.trim().replace(/,$/, ""), b.textContent].filter(Boolean).join(", ")); return offer(t); }
     const id = t.dataset.id, name = b.parentElement.dataset.name;
     if (b.dataset.act === "forget") {
       const list = listOf(id);
@@ -151,13 +180,16 @@
   });
   function set(t, value) {
     t.value = value;
-    if (value.trim()) data[t.dataset.id] = value; else delete data[t.dataset.id];
+    const id = t.dataset.id, word = WORDING[id];
+    if (word ? value !== auto(id) : value.trim()) data[id] = value; else delete data[id];
+    // The same heading in the other week.
+    if (word) inputs.forEach(x => { if (x !== t && x.dataset.id === id) x.value = value; });
     draw();
   }
   document.addEventListener("focusin", e => {
-    if (!FIELDS[e.target.dataset?.id]) return;
+    if (!e.target.dataset?.id) return;
     typing = false;
-    e.target.select();
+    if (!FOOT[e.target.dataset.id]) e.target.select();
     offer(e.target);
   });
   document.addEventListener("focusout", e => { if (e.target.dataset?.id) { picks.remove(); learn(e.target.dataset.id); } });
@@ -176,13 +208,14 @@
     goNext(e.target);
   });
   function goNext(t) {
-    const seen = inputs.filter(x => x.offsetParent), next = seen[seen.indexOf(t) + 1];
+    if (!FIELDS[t.dataset.id]) return void t.blur();
+    const seen = lines.filter(x => x.offsetParent), next = seen[seen.indexOf(t) + 1];
     // In the list, a finished day goes on to the next one.
     if (matchMedia("(max-width: 1100px)").matches && t.dataset.id.endsWith("-2-4") && day < 13) {
       learn(t.dataset.id);
       day++;
       draw();
-      return inputs[day * 15].focus();
+      return lines[day * 15].focus();
     }
     if (next) return next.focus();
     t.blur();
@@ -203,7 +236,7 @@
     thing: "staff schedule",
     changed: remember,
     clear() {
-      if (!confirm("Clear every name on the schedule and start over? The names stay in the list to tap.")) return;
+      if (!confirm("Clear the whole schedule and start over? Your list of names stays.")) return;
       const keep = names;
       try { localStorage.removeItem(KEY); } catch {}
       load();
@@ -213,7 +246,19 @@
   });
   load();
   // A link can carry a filled-in schedule after its #, which browsers don't send to the site.
+  // "#staff=Ann,Bob&sup=MS. LEE" is a setup link: it only adds names to pick from.
+  function setup() {
+    const from = new URLSearchParams(location.hash.slice(1));
+    if (!from.has("staff") && !from.has("sup")) return;
+    history.replaceState(null, "", location.pathname);
+    for (const k of ["staff", "sup"]) for (const n of (from.get(k) || "").split(",").map(n => n.trim().slice(0, 40)))
+      if (n && !names[k].some(o => same(o, n))) names[k].push(n);
+    for (const k in names) names[k].sort((a, b) => a.localeCompare(b));
+    remember();
+    toast("Your names are ready. Click any line to pick one.");
+  }
   function linked() {
+    setup();
     const m = location.hash.match(/^#fill=([\w-]+)$/);
     if (!m) return;
     history.replaceState(null, "", location.pathname);

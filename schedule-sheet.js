@@ -18,26 +18,54 @@
   }));
   const FOOT = { per: { label: "Per-diems", max: 200 }, vac: { label: "Vacation", max: 120 } };
 
-  // What to draw. data: field id -> text; dates: the 14 days, already written out.
+  // The printed words, which can be retyped too: id -> what it says until then, its lettering,
+  // its places on the page and, for headings, how far its letters stand below its top. A column
+  // heading is the same in both weeks; days, dates, numbers and SUP are changed one at a time.
+  const WORDING = {}, both = (x, y, w, h) => [0, 1].map(k => ({ x: LEFT + k * WEEK + x, y: TOP + y, w, h }));
+  const heading = (id, text, places, base) => WORDING[id] = { text, font: "heading", places, base, max: 24 };
+  heading("DAY", "DAY", both(4, 4, DAY - 5, 14), 8.6);
+  heading("DATE", "DATE", both(DAY + 3, 4, DATE - 4, 14), 7.9);
+  TOURS.forEach((_, t) => {
+    const x = DAY + DATE + t * TOUR + 2;
+    heading(`T${t + 1}`, ["TOUR I", "TOUR II", "TOUR III"][t], both(x, 4, TOUR - 4, 14), 8);
+    heading(`H${t + 1}`, ["8AM-4PM", "4PM-12AM", "12AM-8AM"][t], both(x, 19, TOUR - 4, 14), [9.7, 8.1, 9.7][t]);
+  });
+  for (let i = 0; i < 14; i++) {
+    const d = i % 7, x = LEFT + (i / 7 | 0) * WEEK, y = rowY(d) + 3;
+    heading(`day-${i}`, DAYS[d], [{ x: x + 4, y, w: DAY - 5, h: 14 }], d === 4 ? 9.4 : 8);
+    WORDING[`date-${i}`] = { text: "", font: "serifBold", places: [{ x: x + DAY + 3, y, w: DATE - 4, h: 14 }], max: 24 };
+  }
+  for (const [id, f] of Object.entries(FIELDS)) WORDING[`n-${id}`] = { text: f.sup ? "SUP" : String(f.s + 1), font: "carlitoBold", places: [{ x: f.x - (f.sup ? 22 : 9.6), y: f.y, w: f.sup ? 21.5 : 9.4, h: f.h }], max: 8 };
+  Object.assign(WORDING, { "per-l": { text: "PER-DIEMS:", font: "hankenBold", max: 30 }, "oc-l": { text: "On Call=OC/", font: "hankenBold", max: 40 }, "vac-l": { text: "Vacation:", font: "hankenBold", max: 30 } });
+
+  // What to draw. data: field or wording id -> text; dates: the 14 days, already written out.
   function sheet(data = {}, dates = []) {
     const boxes = [], text = [], words = [];
-    const word = (id, x, y) => words.push({ x, y, scale: 1, path: WORDS[id], color: BLUE });
+    const said = id => clean(WORDING[id].font === "heading" ? data[id].toUpperCase() : data[id], WORDING[id].font).text.replace(/\n/g, " ");
+    const wording = id => data[id] === undefined ? WORDING[id].text : said(id);
+    const put = (font, size, words, x, y, color, room) => words && text.push({ font, size: Math.min(size, size * room / width(font, size, words)), text: words, x, y, color });
+    // Headings as traced from the paper, until they're retyped.
+    const word = (id, x, y, room, path = id) => {
+      const now = wording(id);
+      if (now === WORDING[id].text) words.push({ x, y, scale: 1, path: WORDS[path], color: BLUE });
+      else put("heading", 11, now, x, y + WORDING[id].base, BLUE, room);
+    };
     const box = (x, y, w, h, line = LINE, thick = .6) => boxes.push({ x, y, w, h, line, thick });
     for (let w = 0; w < 2; w++) {
       const x = LEFT + w * WEEK, tours = x + DAY + DATE;
       box(x, TOP, DAY, HEAD); box(x + DAY, TOP, DATE, HEAD);
-      word("DAY", x + 6, TOP + 5.2); word("DATE", x + DAY + 5, TOP + 6.8);
+      word("DAY", x + 6, TOP + 5.2, DAY - 8); word("DATE", x + DAY + 5, TOP + 6.8, DATE - 7);
       TOURS.forEach((_, t) => {
         box(tours + t * TOUR, TOP, TOUR, HEAD);
-        word(`T${t + 1}`, tours + t * TOUR + 4, TOP + 6.8);
-        word(`H${t + 1}`, tours + t * TOUR + 4, TOP + [20.6, 22.2, 20.6][t]);
+        word(`T${t + 1}`, tours + t * TOUR + 4, TOP + 6.8, TOUR - 6);
+        word(`H${t + 1}`, tours + t * TOUR + 4, TOP + [20.6, 22.2, 20.6][t], TOUR - 6);
       });
       DAYS.forEach((id, d) => {
-        const y = rowY(d), h = rowH(d), date = dates[w * 7 + d];
+        const y = rowY(d), h = rowH(d), i = w * 7 + d;
         box(x, y, DAY, h); box(x + DAY, y, DATE, h);
         TOURS.forEach((_, t) => box(tours + t * TOUR, y, TOUR, h));
-        word(id, x + 6, y + (id === "WED" ? 4.2 : 6));
-        if (date) text.push({ font: "serifBold", size: 11.6, text: date, x: x + DAY + 5, y: y + 12.9, color: BLUE });
+        word(`day-${i}`, x + 6, y + (id === "WED" ? 4.2 : 6), DAY - 8, id);
+        put("serifBold", 11.6, data[`date-${i}`] === undefined ? dates[i] : said(`date-${i}`), x + DAY + 5, y + 12.9, BLUE, DATE - 6);
       });
     }
     // The heading's blue double frame.
@@ -45,7 +73,7 @@
 
     for (const [id, f] of Object.entries(FIELDS)) {
       const name = clean(data[id] || "").text.replace(/\n/g, " "), color = f.sup ? RED : BLUE, font = "carlitoBold";
-      text.push({ font, size: 11, text: f.sup ? "SUP" : String(f.s + 1), x: f.x - (f.sup ? 21 : 8.3), y: f.foot, color });
+      put(font, 11, wording(`n-${id}`), f.x - (f.sup ? 21 : 8.3), f.foot, color, f.sup ? 19.5 : 7);
       if (!name) continue;
       const shown = f.sup ? clean(name.toUpperCase()).text : name;
       const size = Math.min(11, 11 * (f.w - 2) / width(font, 11, shown));
@@ -59,11 +87,11 @@
 
     // The line at the bottom, with room to write by hand where nothing's typed.
     const [per, vac] = ["per", "vac"].map(id => clean(data[id] || "", "hankenBold").text.replace(/\n/g, " "));
-    const parts = [["PER-DIEMS: " + per + "/", BLUE], ["On Call=OC/ ", RED], ["Vacation: " + vac, GREEN]];
+    const parts = [[wording("per-l") + " " + per + "/", BLUE], [wording("oc-l") + " ", RED], [wording("vac-l") + " " + vac, GREEN]];
     const font = "hankenBold", full = parts.reduce((n, [t]) => n + width(font, 9, t), 0), size = Math.min(9, 9 * (WEEK * 2) / full);
     let x = Math.min(75, LEFT + WEEK * 2 - full * size / 9);
     parts.forEach(([t, color], i) => {
-      if (i === 0 && !per) t = "PER-DIEMS:";
+      if (i === 0 && !per) t = wording("per-l");
       if (i === 1 && !per) x = 345;
       text.push({ font, size, text: t, x, y: 578.5, color });
       x += width(font, size, t);
@@ -71,5 +99,5 @@
     return { boxes, glyphs: [...words, ...root.DRAW.glyphs(text)] };
   }
   const pdf = (PDFLib, sheet, copies = 1) => root.DRAW.pdf(PDFLib, sheet, copies, { page: PAGE, title: "Staff Schedule" });
-  root.SCHEDULE = { PAGE, DAYS, TOURS, FIELDS, FOOT, sheet, pdf };
+  root.SCHEDULE = { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf };
 })(globalThis.window || globalThis);

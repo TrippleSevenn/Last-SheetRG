@@ -18,8 +18,8 @@
 </div></header>
 <main class="wide">
   <h1>Staff Schedule</h1>
-  <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and tap or type a name</li><li>Print</li></ol>
-  <p class="saved">Your schedule saves by itself on this computer until you click Clear. Changing the dates keeps the names.</p>
+  <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and pick or type a name</li><li>Print</li></ol>
+  <p class="saved">Everything on the schedule can be changed, headings and dates too: just click it. It saves by itself on this computer until you click Clear.</p>
   <div class="week">
     <div role="group" aria-label="Pick the 2 weeks"><button type="button" data-period="0">These 2 weeks</button><button type="button" data-period="1">Next 2 weeks</button></div>
     <label>Other start <input type="date" id="start"></label>
@@ -27,7 +27,12 @@
   </div>
   <div class="days" id="days" role="group" aria-label="Pick the day"></div>
   <div class="sheet-wrap"><svg id="menu-pic" role="img" aria-label="The schedule as it will print"></svg><div id="fields"></div></div>
-  <div class="foot"><label>Per-diems <input data-id="per" maxlength="200" autocomplete="off" placeholder="Names, with commas"></label><label>On vacation <input data-id="vac" maxlength="120" autocomplete="off" placeholder="Names, with commas"></label></div>
+  <h2 class="line-title">The line at the bottom</h2>
+  <div class="foot">
+    <div class="slot"><input data-id="per-l" aria-label="Per-diems heading" maxlength="30" autocomplete="off"><input class="name" data-id="per" aria-label="Per-diems" maxlength="200" autocomplete="off" placeholder="Pick or type names"></div>
+    <div class="slot"><input data-id="oc-l" aria-label="On call note" maxlength="40" autocomplete="off"></div>
+    <div class="slot"><input data-id="vac-l" aria-label="Vacation heading" maxlength="30" autocomplete="off"><input class="name" data-id="vac" aria-label="On vacation" maxlength="120" autocomplete="off" placeholder="Pick or type names"></div>
+  </div>
   <p id="menu-note" role="status"></p>
 </main>
 <div class="dock"><div class="wide">

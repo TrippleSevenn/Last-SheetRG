@@ -1,27 +1,32 @@
 /* The Staff Schedule page, on top of menu.css. On a wide screen the names go right on
    the schedule; on a smaller one there's a list, one day at a time. */
 #copy { margin-left: auto; }
-.foot { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 22px; }
-.foot label { flex: 1 1 340px; font-weight: 700; }
-.foot input { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 0 14px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-size: 17px; }
-.slot input { width: 100%; color: #0a66b7; font: 700 17px Cabin, system-ui, sans-serif; }
-.slot.sup input { color: #b3240e; text-transform: uppercase; } .slot input::placeholder { color: #5b6789; font-weight: 400; text-transform: none; }
+.line-title { margin-top: 26px; font: 700 20px Cabin, system-ui, sans-serif; }
+.foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; margin-top: 10px; }
+.foot .slot { position: relative; display: block; flex: 1 1 340px; } .foot .slot:nth-child(2) { flex: 0 1 180px; }
+.foot .slot input { display: block; width: 100%; height: auto; min-height: 48px; padding: 0 14px; border: 2px solid #34498a; border-radius: 0 0 10px 10px; background-color: #fff; color: #1f2e5e; font: 600 17px Cabin, system-ui, sans-serif; }
+.foot .slot input:first-child { min-height: 40px; border-radius: 10px 10px 0 0; background: #e4e9f6; } .foot .slot input:first-child:last-child { border-radius: 10px; }
+.foot .slot .picks { position: static; width: auto; margin: 6px 0 0 !important; }
+.name { width: 100%; color: #0a66b7; font: 700 17px Cabin, system-ui, sans-serif; }
+/* The arrow that says there's a list. */
+.slot .name { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2334498a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right .5em center / .62em; padding-right: 1.4em; }
+.word { text-transform: none; font: 700 17px Cabin, system-ui, sans-serif; color: #0a66b7; }
+.sup input { color: #b3240e; } .sup .name { text-transform: uppercase; } .name::placeholder { color: #5b6789; font-weight: 400; text-transform: none; }
 .picks { grid-template-columns: 1fr 1fr; }
 .picks p { grid-column: 1 / -1; padding: 8px 10px; font-size: 16px; }
 .pick { display: flex; } .pick button:first-child { flex: 1; min-width: 0; border-radius: 7px 0 0 7px; overflow-wrap: anywhere; } .pick .forget { min-width: 38px; padding: 0; border-radius: 0 7px 7px 0; color: #5b6789; text-align: center; }
 .picks .extra { background: #1f2e5e; color: #fff; text-align: center; }
 @media (min-width: 1101px) {
-  .days, .cell h2, .slot > span { display: none; }
+  .days, #fields .again { display: none; }
   #fields { position: absolute; inset: 0; }
-  .slot { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
-  .slot input { height: 100%; padding: 0 2px; border: 0; border-radius: 3px; background: none; color: transparent; font-size: 1.38cqw; cursor: text; }
-  .slot.sup input { color: transparent; }
-  .slot input:hover { box-shadow: inset 0 0 0 1.5px #34498a; background: rgb(52 73 138 / .08); }
-  .slot:focus-within { z-index: 6; }
-  .slot input:focus { background: #fff; color: #0a66b7; outline: 3px solid #c23a57; outline-offset: 1px; } .slot.sup input:focus { color: #b3240e; }
-  .slot input::placeholder { color: transparent; }
+  /* The printed letters show through until a box is being typed in. */
+  #fields input { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); padding: 0 2px; border: 0; border-radius: 3px; background-color: transparent; color: transparent; font-size: 1.38cqw; cursor: text; }
+  #fields .word { cursor: pointer; }
+  #fields input:hover { box-shadow: inset 0 0 0 1.5px #34498a; background-color: rgb(52 73 138 / .08); }
+  #fields input:focus { z-index: 6; background-color: #fff; color: #0a66b7; outline: 3px solid #c23a57; outline-offset: 1px; cursor: text; } #fields .sup input:focus { color: #b3240e; }
+  #fields .name::placeholder { color: transparent; }
   /* Beside the tour, so its other lines can still be clicked. */
-  .slot .picks { top: 0; left: calc(100% + 10px); width: 320px; } .slot .picks.end { left: auto; right: calc(100% + 34px); }
+  #fields .picks { position: absolute; z-index: 7; bottom: auto; width: 320px; top: var(--py); left: var(--px); }
 }
 @media (max-width: 1100px) {
   html { scroll-padding: 150px 0 150px; }
@@ -33,10 +38,14 @@
   .sheet-wrap { display: flex; flex-direction: column; background: none; box-shadow: none; }
   #menu-pic { order: 2; margin-top: 24px; background: #fff; box-shadow: 0 6px 18px rgb(31 46 94 / .2); }
   #fields { position: static; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
-  .cell { border: 2px solid #34498a; border-radius: 12px; background: #fff; } .cell.away { display: none; }
-  .cell h2 { padding: 10px 14px; border-radius: 8px 8px 0 0; background: #34498a; color: #fff; font: 700 18px Cabin, system-ui, sans-serif; }
-  .slot { display: grid; grid-template-columns: 46px 1fr; align-items: center; border-top: 1px solid #ccd3e6; }
-  .slot > span { font-weight: 700; text-align: center; color: #0a66b7; } .slot.sup > span { color: #b3240e; }
-  .slot input { min-height: 50px; padding: 0 10px; border: 0; border-radius: 0 0 10px 0; background: none; font-size: 18px; }
-  .slot .picks { position: static; grid-column: 1 / -1; width: auto; margin: 0 6px 6px; }
+  #fields input { width: 100%; min-width: 0; }
+  .cell { border: 2px solid #34498a; border-radius: 12px; background: #fff; } #fields .away { display: none; }
+  .top { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .top input { min-height: 46px; padding: 0 12px; border: 2px solid #34498a; border-radius: 0 0 10px 10px; background: #fff; } .top .head { min-height: 38px; border-radius: 10px 10px 0 0; background: #e4e9f6; }
+  .title { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px 8px 0 0; background: #34498a; }
+  .title input { min-height: 46px; padding: 0 12px; border: 0; background: none; color: #fff; }
+  #fields .slot { display: grid; grid-template-columns: 54px 1fr; align-items: center; border-top: 1px solid #ccd3e6; }
+  #fields .slot input { min-height: 50px; border: 0; } #fields .slot .word { padding: 0 2px; background: none; text-align: center; }
+  #fields .slot .name { padding-left: 10px; font-size: 18px; }
+  #fields .picks { grid-column: 1 / -1; margin: 0 6px 6px; }
 }
