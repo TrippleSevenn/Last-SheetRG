@@ -18,6 +18,7 @@
 <main class="wide">
   <h1>Weekly Menu</h1>
   <ol class="how"><li>Pick the week</li><li>Click a box and choose or type the food</li><li>Print</li></ol>
+  <p class="saved">Your menu saves by itself on this computer until you click Clear.</p>
   <div class="week">
     <div role="group" aria-label="Pick the week"><button type="button" data-week="0">This week</button><button type="button" data-week="1">Next week</button></div>
     <label>Other week <input type="date" id="start"></label>
@@ -28,7 +29,7 @@
   <p id="menu-note" role="status"></p>
 </main>
 <div class="dock"><div class="wide">
-  <button type="button" id="clear">Clear all</button>
+  <button type="button" id="clear">Clear</button>
   <div class="qty"><label for="qty">Quantity</label><button type="button" data-step="-1" aria-label="Fewer copies">−</button><input type="number" id="qty" min="1" max="100" inputmode="numeric" autocomplete="off" value="1"><button type="button" data-step="1" aria-label="More copies">+</button></div>
   <button type="button" id="download">Download PDF</button>
   <button type="button" id="share">Share</button>

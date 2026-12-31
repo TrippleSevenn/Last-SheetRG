@@ -1,10 +1,10 @@
-// The Weekly Menu page: type on the menu, then print it. What's typed stays in
-// this page's memory only: never saved, never sent anywhere.
+// The Weekly Menu page: type on the menu, then print it. What's typed is saved
+// in this browser only, until Clear is clicked. It's never sent anywhere.
 (() => {
   const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, clean, sheet, svg, pdf } = window.MENU;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), qty = $("#qty");
   const FOODS = window.FOODS, WITH = window.WITH_MEALS, JUICE = WITH.breakfast;
-  let data = { title: "NEW VIEW" }, red = [], day = 0, week = "", kept = true;
+  let data = { title: "NEW VIEW" }, red = [], day = 0, week = "", ready = false;
   const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%";
   pic.setAttribute("viewBox", `0 0 ${PAGE.join(" ")}`);
   fields.innerHTML = Object.entries(FIELDS).map(([id, f]) => {
@@ -31,11 +31,29 @@
     $("#menu-note").textContent = bad.length ? `The menu can't print: ${bad.join(" ")}` : "";
     const n = copies();
     $("#print").textContent = n > 1 ? `Print ${n} menus` : "Print menu";
+    document.querySelectorAll("[data-week]").forEach(b => b.setAttribute("aria-pressed", week === iso(satOf(b.dataset.week))));
+    remember();
   }
   // Puts data back into the boxes after something other than typing changed it.
   function fill() {
     fields.querySelectorAll("textarea").forEach(t => t.value = data[t.dataset.id] || "");
     draw();
+  }
+  // Saves the menu as it's typed. Storage can be turned off: then it's just not kept.
+  const KEY = "weekly-menu";
+  function remember() {
+    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, red, day, week, qty: copies() })); } catch {}
+  }
+  function recall() {
+    let old;
+    try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    ({ data, red, day, week } = old?.data ? old : { data: { title: "NEW VIEW" }, red: [], day: 0, week: "" });
+    qty.value = old?.qty || 1;
+    // With no food typed yet, an old week is no use: start on this one.
+    const typed = Object.keys(data).some(id => FIELDS[id]?.row && data[id].trim());
+    if (!week || (!typed && week < iso(satOf(0)))) return setWeek(satOf(0));
+    $("#start").value = week;
+    fill();
   }
   const copies = () => Math.min(100, Math.max(1, Math.floor(qty.value) || 1));
 
@@ -48,11 +66,11 @@
     data.range = `${long(a)}${split ? `, ${a.getFullYear()}` : ""} - ${long(b)}, ${b.getFullYear()}`;
     data.weekOf = short(a);
     data.year = split ? `${a.getFullYear()} - ${b.getFullYear()}` : String(a.getFullYear());
-    week = [a.getFullYear(), a.getMonth() + 1, a.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+    week = iso(a);
     $("#start").value = week;
-    document.querySelectorAll("[data-week]").forEach(b => b.setAttribute("aria-pressed", String(at(0)) === String(satOf(b.dataset.week))));
     fill();
   }
+  const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   // The Saturday that starts this week (0) or next week (1).
   const satOf = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 1) % 7 + 7 * n); };
   $(".week").addEventListener("click", e => {
@@ -68,7 +86,6 @@
       const id = `${row}-${i}`, t = (data[id] || "").trim();
       if (!t.toLowerCase().includes(JUICE)) data[id] = t ? `${t}\n${JUICE}` : JUICE;
     });
-    kept = false;
     fill();
     toast("Added to every breakfast and lunch.");
   });
@@ -108,7 +125,6 @@
     if (!b || !t) return;
     const also = WITH[FIELDS[t.dataset.id].row.id];
     t.value = data[t.dataset.id] = b.textContent + (also ? "\n" + also : "");
-    kept = false;
     draw();
     goNext(t);
   });
@@ -121,7 +137,6 @@
   fields.addEventListener("input", e => {
     const t = e.target;
     data[t.dataset.id] = t.value;
-    kept = false;
     grow(t);
     draw();
     offer(t);
@@ -192,12 +207,11 @@
     try { menu = await bytes(1); } catch { return void toast("That didn't load. Check your connection and try again."); }
     const file = new File([menu], `${fileName()}.pdf`, { type: "application/pdf" });
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: subject() }); kept = true; }
+      try { await navigator.share({ files: [file], title: subject() }); }
       catch (e) { if (e.name !== "AbortError") toast("Tap Share once more."); }
       return;
     }
     save(URL.createObjectURL(new Blob([email(menu)], { type: "message/rfc822" })), `${fileName()}.eml`);
-    kept = true;
     $("#shared-file").textContent = `${fileName()}.eml`;
     $("#shared").showModal();
   }
@@ -213,21 +227,25 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.step) { qty.value = Math.min(100, Math.max(1, copies() + +b.dataset.step)); draw(); }
-    else if (b.id === "print") { printPdf(make); kept = true; }
+    else if (b.id === "print") printPdf(make);
     else if (b.id === "share") share();
     else if (b.id === "download") {
       let href;
       try { href = await make(); } catch { return void toast("That didn't load. Check your connection and try again."); }
       save(href, `${fileName()}.pdf`);
-      kept = true;
     } else if (b.id === "clear" && confirm("Clear the whole menu and start over?")) {
-      data = { title: "NEW VIEW" };
-      red = [];
-      kept = true;
-      setWeek(satOf(0));
+      try { localStorage.removeItem(KEY); } catch {}
+      load();
     }
   });
-  // Nothing is saved, so ask before leaving a menu that hasn't been printed.
-  addEventListener("beforeunload", e => { if (!kept) e.preventDefault(); });
-  setWeek(satOf(0));
+  function load() {
+    ready = false;
+    recall();
+    ready = true;
+  }
+  load();
+  // A refresh puts the browser's own old text back in the boxes, so fill them again after it.
+  addEventListener("pageshow", () => fill());
+  // The menu open in two tabs stays the same in both.
+  addEventListener("storage", e => { if (e.key === KEY || e.key === null) load(); });
 })();

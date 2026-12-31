@@ -11,6 +11,7 @@ main h1 { font-size: 40px; line-height: 1.1; }
 .picks { display: grid; gap: 4px; padding: 6px; border-radius: 10px; background: #fff; }
 .picks button { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 7px; background: #eef1fa; color: #1f2e5e; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
 .picks button:hover { background: #fdb940; }
+.saved { margin-top: 10px; }
 .week { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 20px 0; font-weight: 600; }
 .week div { display: flex; gap: 8px; }
 .week button, .week input { min-height: 48px; padding: 0 18px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-weight: 700; }
