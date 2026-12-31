@@ -159,10 +159,53 @@
     days.children[day].focus({ preventScroll: true });
   });
 
-  async function make() {
+  async function bytes(n) {
     if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
-    return URL.createObjectURL(new Blob([await pdf(PDFLib, sheet(data, red), copies())], { type: "application/pdf" }));
+    return pdf(PDFLib, sheet(data, red), n);
   }
+  const make = async () => URL.createObjectURL(new Blob([await bytes(copies())], { type: "application/pdf" }));
+  const fileName = () => `weekly-menu${week && "-" + week}`;
+  function save(href, name) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  // Share: a website can't attach a file to an Outlook email itself, so this makes
+  // an unsent email with the menu in it, which opens in Outlook ready to address.
+  // Phones have a share menu that takes the PDF directly. One copy, whatever the quantity.
+  const subject = () => `Weekly Menu ${data.range || ""}`.replace(/\s+/g, " ").trim();
+  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
+  const lines = s => s.replace(/.{76}(?=.)/g, "$&\r\n");
+  function email(menu) {
+    const text = s => b64(new TextEncoder().encode(s)), edge = "=_weekly_menu";
+    return ["X-Unsent: 1", `Subject: =?UTF-8?B?${text(subject())}?=`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${edge}"`, "",
+      `--${edge}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", lines(text("<html><body><p>Hello,</p><p>The weekly menu is attached.</p></body></html>")),
+      `--${edge}`, `Content-Type: application/pdf; name="${fileName()}.pdf"`, "Content-Transfer-Encoding: base64", `Content-Disposition: attachment; filename="${fileName()}.pdf"`, "", lines(b64(menu)),
+      `--${edge}--`, ""].join("\r\n");
+  }
+  async function share() {
+    let menu;
+    try { menu = await bytes(1); } catch { return void toast("That didn't load. Check your connection and try again."); }
+    const file = new File([menu], `${fileName()}.pdf`, { type: "application/pdf" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: subject() }); kept = true; }
+      catch (e) { if (e.name !== "AbortError") toast("Tap Share once more."); }
+      return;
+    }
+    save(URL.createObjectURL(new Blob([email(menu)], { type: "message/rfc822" })), `${fileName()}.eml`);
+    kept = true;
+    $("#shared-file").textContent = `${fileName()}.eml`;
+    $("#shared").showModal();
+  }
+  $("#shared-done").addEventListener("click", () => $("#shared").close());
+  $("#share-plain").addEventListener("click", async () => {
+    save(URL.createObjectURL(new Blob([await bytes(1)], { type: "application/pdf" })), `${fileName()}.pdf`);
+    location.href = `mailto:?subject=${encodeURIComponent(subject())}`;
+  });
   qty.addEventListener("input", draw);
   qty.addEventListener("focus", () => qty.select());
   qty.addEventListener("blur", () => qty.value = copies());
@@ -171,15 +214,11 @@
     if (!b) return;
     if (b.dataset.step) { qty.value = Math.min(100, Math.max(1, copies() + +b.dataset.step)); draw(); }
     else if (b.id === "print") { printPdf(make); kept = true; }
+    else if (b.id === "share") share();
     else if (b.id === "download") {
       let href;
       try { href = await make(); } catch { return void toast("That didn't load. Check your connection and try again."); }
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = `weekly-menu${week && "-" + week}.pdf`;
-      document.body.append(a);
-      a.click();
-      a.remove();
+      save(href, `${fileName()}.pdf`);
       kept = true;
     } else if (b.id === "clear" && confirm("Clear the whole menu and start over?")) {
       data = { title: "NEW VIEW" };

@@ -38,6 +38,14 @@ main h1 { font-size: 40px; line-height: 1.1; }
 .qty input { width: 76px; height: 52px; border: 2px solid #fdb940; border-radius: 9px; background: #fff; color: #1f2e5e; font-size: 22px; font-weight: 700; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .qty input::-webkit-inner-spin-button, .qty input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
+#shared { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 28px; border: 0; border-radius: 16px; color: #1f2e5e; box-shadow: 0 20px 60px rgb(31 46 94 / .5); }
+#shared::backdrop { background: rgb(31 46 94 / .55); }
+#shared h2 { font-size: 28px; }
+#shared .how { flex-direction: column; gap: 14px; margin: 18px 0; font-size: 18px; } #shared .how li { display: block; position: relative; padding: 4px 0 0 46px; }
+#shared .how li::before { position: absolute; left: 0; top: 0; } #shared b { overflow-wrap: anywhere; }
+#share-plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
+#shared-done { width: 100%; min-height: 52px; margin-top: 20px; border: 0; border-radius: 10px; background: #fdb940; color: #1f2e5e; font-size: 18px; font-weight: 700; }
+
 @media (min-width: 901px) {
   .days, .box-in > span { display: none; }
   #fields { position: absolute; inset: 0; }
@@ -81,6 +89,8 @@ main h1 { font-size: 40px; line-height: 1.1; }
   .dock .wide { gap: 10px; padding-block: 10px; }
   .qty { margin-left: auto; } .qty label { display: none; }
   .dock button { min-height: 48px; padding: 0 14px; } .qty input { width: 60px; height: 48px; }
-  .dock #download, .dock #print { flex: 1; min-width: 0; font-size: 18px; }
+  .dock #download, .dock #share, .dock #print { flex: 1 0 auto; min-width: 0; padding: 0 10px; font-size: 17px; }
 }
 @media (max-width: 900px) { .qty::before { content: "Copies"; margin-right: 6px; } }
+@media (min-width: 901px) and (max-width: 1020px) { .dock #print { min-width: 0; } .dock button { padding: 0 14px; } }
+@media (max-width: 370px) { .qty::before { display: none; } .dock #download, .dock #share, .dock #print { padding: 0 6px; font-size: 15px; } .dock .wide { gap: 8px; padding-inline: 12px; } }
