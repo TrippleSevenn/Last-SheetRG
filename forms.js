@@ -21,4 +21,5 @@ window.FORMS = [
   { id: "pex-voucher",     name: "PEX Card Voucher",          file: "pex-card-voucher.pdf",          group: "Office", note: "Purchases made on a PEX card" },
   { id: "hold-review",     name: "Supervisory Therapeutic Hold Review", file: "therapeutic-hold-review.pdf", group: "Safety", note: "Supervisor review after a hold" },
   { id: "weekly-menu",     name: "Weekly Menu",               file: "weekly-menu.pdf",               group: "Office", note: "Type in the food, then print", page: "menu.html" },
+  { id: "staff-schedule",  name: "Staff Schedule",            file: "staff-schedule.pdf",            group: "Office", note: "Two weeks, all three tours: tap names, then print", page: "schedule.html" },
 ];

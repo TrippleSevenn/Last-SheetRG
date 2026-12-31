@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff Schedule | Rising Ground</title>
+<meta name="description" content="Fill in the two-week staff schedule and print it.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="schedule.css">
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a href="index.html" aria-label="Rising Ground staff forms"><img src="assets/logo.svg" width="978" height="400" alt=""></a>
+  <nav aria-label="Main"><a href="index.html#library">← All sheets</a></nav>
+</div></header>
+<main class="wide">
+  <h1>Staff Schedule</h1>
+  <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and tap or type a name</li><li>Print</li></ol>
+  <p class="saved">Your schedule saves by itself on this computer until you click Clear. Changing the dates keeps the names.</p>
+  <div class="week">
+    <div role="group" aria-label="Pick the 2 weeks"><button type="button" data-period="0">These 2 weeks</button><button type="button" data-period="1">Next 2 weeks</button></div>
+    <label>Other start <input type="date" id="start"></label>
+    <button type="button" id="copy">Copy week 1 to week 2</button>
+  </div>
+  <div class="days" id="days" role="group" aria-label="Pick the day"></div>
+  <div class="sheet-wrap"><svg id="menu-pic" role="img" aria-label="The schedule as it will print"></svg><div id="fields"></div></div>
+  <div class="foot"><label>Per-diems <input data-id="per" maxlength="200" autocomplete="off" placeholder="Names, with commas"></label><label>On vacation <input data-id="vac" maxlength="120" autocomplete="off" placeholder="Names, with commas"></label></div>
+  <p id="menu-note" role="status"></p>
+</main>
+<div class="dock"><div class="wide">
+  <button type="button" id="clear">Clear</button>
+  <div class="qty"><label for="qty">Quantity</label><button type="button" data-step="-1" aria-label="Fewer copies">−</button><input type="number" id="qty" min="1" max="100" inputmode="numeric" autocomplete="off" value="1"><button type="button" data-step="1" aria-label="More copies">+</button></div>
+  <button type="button" id="download">Download PDF</button>
+  <button type="button" id="share">Share</button>
+  <button type="button" id="print">Print schedule</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/letters.js"></script>
+<script src="assets/schedule-letters.js"></script>
+<script src="sheet-draw.js"></script>
+<script src="schedule-sheet.js"></script>
+<script src="print.js"></script>
+<script src="dock.js"></script>
+<script src="schedule.js"></script>
+</body>
+</html>

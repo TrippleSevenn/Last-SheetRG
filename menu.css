@@ -15,7 +15,7 @@ main h1 { font-size: 40px; line-height: 1.1; }
 .week { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 20px 0; font-weight: 600; }
 .week div { display: flex; gap: 8px; }
 .week button, .week input { min-height: 48px; padding: 0 18px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-weight: 700; }
-.week [data-week][aria-pressed=true] { background: #34498a; color: #fff; }
+.week button[aria-pressed=true] { background: #34498a; color: #fff; }
 .week button:not([aria-pressed=true]):hover { background: #e4e9f6; color: #1f2e5e; }
 .week input { margin-left: 6px; padding: 0 12px; font-weight: 400; }
 #juice { margin-left: auto; }

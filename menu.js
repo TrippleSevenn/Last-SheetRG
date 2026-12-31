@@ -1,8 +1,8 @@
 // The Weekly Menu page: type on the menu, then print it. What's typed is saved
 // in this browser only, until Clear is clicked. It's never sent anywhere.
 (() => {
-  const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, clean, sheet, svg, pdf } = window.MENU;
-  const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), qty = $("#qty");
+  const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, sheet, pdf } = window.MENU, { clean, svg } = window.DRAW;
+  const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days");
   const FOODS = window.FOODS, WITH = window.WITH_MEALS, JUICE = WITH.breakfast;
   let data = { title: "NEW VIEW" }, red = [], day = 0, week = "", ready = false;
   const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%";
@@ -29,8 +29,6 @@
     days.querySelectorAll("small").forEach((el, i) => el.textContent = data[`date-${i}`] || "");
     const bad = [...new Set(Object.values(data).flatMap(t => clean(t).bad))];
     $("#menu-note").textContent = bad.length ? `The menu can't print: ${bad.join(" ")}` : "";
-    const n = copies();
-    $("#print").textContent = n > 1 ? `Print ${n} menus` : "Print menu";
     document.querySelectorAll("[data-week]").forEach(b => b.setAttribute("aria-pressed", week === iso(satOf(b.dataset.week))));
     remember();
   }
@@ -42,20 +40,19 @@
   // Saves the menu as it's typed. Storage can be turned off: then it's just not kept.
   const KEY = "weekly-menu";
   function remember() {
-    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, red, day, week, qty: copies() })); } catch {}
+    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, red, day, week, qty: bar.copies })); } catch {}
   }
   function recall() {
     let old;
     try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
     ({ data, red, day, week } = old?.data ? old : { data: { title: "NEW VIEW" }, red: [], day: 0, week: "" });
-    qty.value = old?.qty || 1;
+    bar.copies = old?.qty || 1;
     // With no food typed yet, an old week is no use: start on this one.
     const typed = Object.keys(data).some(id => FIELDS[id]?.row && data[id].trim());
     if (!week || (!typed && week < iso(satOf(0)))) return setWeek(satOf(0));
     $("#start").value = week;
     fill();
   }
-  const copies = () => Math.min(100, Math.max(1, Math.floor(qty.value) || 1));
 
   // Menu weeks run Saturday to Friday: any date picks the week it falls in.
   function setWeek(date) {
@@ -174,69 +171,17 @@
     days.children[day].focus({ preventScroll: true });
   });
 
-  async function bytes(n) {
-    if (!window.PDFLib) await loadScript("assets/vendor/pdf-lib.min.js");
-    return pdf(PDFLib, sheet(data, red), n);
-  }
-  const make = async () => URL.createObjectURL(new Blob([await bytes(copies())], { type: "application/pdf" }));
-  const fileName = () => `weekly-menu${week && "-" + week}`;
-  function save(href, name) {
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = name;
-    document.body.append(a);
-    a.click();
-    a.remove();
-  }
-
-  // Share: a website can't attach a file to an Outlook email itself, so this makes
-  // an unsent email with the menu in it, which opens in Outlook ready to address.
-  // Phones have a share menu that takes the PDF directly. One copy, whatever the quantity.
-  const subject = () => `Weekly Menu ${data.range || ""}`.replace(/\s+/g, " ").trim();
-  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
-  const lines = s => s.replace(/.{76}(?=.)/g, "$&\r\n");
-  function email(menu) {
-    const text = s => b64(new TextEncoder().encode(s)), edge = "=_weekly_menu";
-    return ["X-Unsent: 1", `Subject: =?UTF-8?B?${text(subject())}?=`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${edge}"`, "",
-      `--${edge}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", lines(text("<html><body><p>Hello,</p><p>The weekly menu is attached.</p></body></html>")),
-      `--${edge}`, `Content-Type: application/pdf; name="${fileName()}.pdf"`, "Content-Transfer-Encoding: base64", `Content-Disposition: attachment; filename="${fileName()}.pdf"`, "", lines(b64(menu)),
-      `--${edge}--`, ""].join("\r\n");
-  }
-  async function share() {
-    let menu;
-    try { menu = await bytes(1); } catch { return void toast("That didn't load. Check your connection and try again."); }
-    const file = new File([menu], `${fileName()}.pdf`, { type: "application/pdf" });
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: subject() }); }
-      catch (e) { if (e.name !== "AbortError") toast("Tap Share once more."); }
-      return;
-    }
-    save(URL.createObjectURL(new Blob([email(menu)], { type: "message/rfc822" })), `${fileName()}.eml`);
-    $("#shared-file").textContent = `${fileName()}.eml`;
-    $("#shared").showModal();
-  }
-  $("#shared-done").addEventListener("click", () => $("#shared").close());
-  $("#share-plain").addEventListener("click", async () => {
-    save(URL.createObjectURL(new Blob([await bytes(1)], { type: "application/pdf" })), `${fileName()}.pdf`);
-    location.href = `mailto:?subject=${encodeURIComponent(subject())}`;
-  });
-  qty.addEventListener("input", draw);
-  qty.addEventListener("focus", () => qty.select());
-  qty.addEventListener("blur", () => qty.value = copies());
-  $(".dock").addEventListener("click", async e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.step) { qty.value = Math.min(100, Math.max(1, copies() + +b.dataset.step)); draw(); }
-    else if (b.id === "print") printPdf(make);
-    else if (b.id === "share") share();
-    else if (b.id === "download") {
-      let href;
-      try { href = await make(); } catch { return void toast("That didn't load. Check your connection and try again."); }
-      save(href, `${fileName()}.pdf`);
-    } else if (b.id === "clear" && confirm("Clear the whole menu and start over?")) {
+  const bar = dock({
+    pdf: n => pdf(PDFLib, sheet(data, red), n),
+    name: () => `weekly-menu${week && "-" + week}`,
+    subject: () => `Weekly Menu ${data.range || ""}`.replace(/\s+/g, " ").trim(),
+    thing: "weekly menu",
+    changed: remember,
+    clear() {
+      if (!confirm("Clear the whole menu and start over?")) return;
       try { localStorage.removeItem(KEY); } catch {}
       load();
-    }
+    },
   });
   function load() {
     ready = false;
