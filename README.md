@@ -27,6 +27,7 @@ The Weekly Menu has its own page, `menu.html`, where the food is typed in. Its l
 
 The Staff Schedule works the same way: `schedule.html`, with its layout in `schedule-sheet.js`; after changing it, run
 `node tools/staff-schedule.js`. Never put staff names in these files: they're typed in, or come from a private setup link (`schedule.html#staff=Ann,Bob&sup=MS. LEE`), and stay in the browser.
+The usual schedule, with full-time staff in place, is kept there too.
 
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.

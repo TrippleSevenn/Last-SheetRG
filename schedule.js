@@ -4,7 +4,7 @@
 (() => {
   const $ = s => document.querySelector(s), { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf } = window.SCHEDULE, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), KEY = "staff-schedule";
-  let data = {}, names = { staff: [], sup: [] }, start = "", day = 0, ready = false, typing = false;
+  let data = {}, names = { staff: [], sup: [] }, usual = {}, start = "", day = 0, ready = false, typing = false;
   const pct = (n, i) => (n / PAGE[i] * 100).toFixed(3) + "%", ids = Object.keys(FIELDS);
   const DAY_NAMES = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   pic.setAttribute("viewBox", `0 0 ${PAGE.join(" ")}`);
@@ -53,7 +53,7 @@
     draw();
   }
   function remember() {
-    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, names, start, day, qty: bar.copies })); } catch {}
+    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, names, usual, start, day, qty: bar.copies })); } catch {}
   }
   // Keeps only what belongs on the schedule, whatever was stored or linked.
   function take(old) {
@@ -63,9 +63,11 @@
     // Printed words may be emptied, so an empty one counts.
     for (const id in WORDING) if (typeof old?.data?.[id] === "string") data[id] = text(old.data[id], WORDING[id].max);
     names = { staff: list(old?.names?.staff), sup: list(old?.names?.sup) };
+    usual = {};
+    for (const id of [...ids, "per"]) { const t = text(old?.usual?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) usual[id] = t; }
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
-    // An empty schedule from before is no use with old dates.
-    if (!ids.some(id => data[id]) && start < period(0)) start = period(0);
+    // A schedule nobody has filled in is no use with old dates.
+    if (!ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
     day = old?.day >= 0 && old.day < 14 ? Math.floor(old.day) : 0;
     bar.copies = old?.qty >= 1 ? Math.min(100, Math.floor(old.qty)) : 1;
   }
@@ -101,12 +103,32 @@
     toast("Week 1 copied to week 2.");
   });
 
+  // The usual schedule: where full-time staff and supervisors always work. They're put in
+  // place on a new schedule, leaving the other lines open for per-diems.
+  const bare = t => t.replace(/\s*(@.*|\bOC\b.*)$/i, "").trim();
+  // Only fills open lines, and never puts someone on the same tour twice.
+  function place() {
+    const there = id => [0, 1, 2, 3, 4].map(s => id.slice(0, -1) + s).some(o => data[o] && same(bare(data[o]), bare(usual[id])));
+    for (const id in usual) if (!data[id] && (!FIELDS[id] || !there(id))) data[id] = usual[id];
+  }
+  $("#usual").addEventListener("click", () => {
+    // Compared by their letters, so "Antoinette" and "Antionette" are the same person.
+    const letters = n => [...n.toLowerCase().replace(/[^\p{L}]/gu, "")].sort().join("");
+    const per = (data.per || "").split(",").map(letters).filter(Boolean), full = ids.filter(id => data[id] && !per.includes(letters(bare(data[id]))));
+    if (!full.length) return void toast("Put your full-time staff on the schedule first.");
+    if (!confirm("Save this as the usual schedule? Everyone here who isn't in the per-diems line will be in these places whenever you start a new one.")) return;
+    usual = Object.fromEntries(full.map(id => [id, data[id]]));
+    if (data.per) usual.per = data.per;
+    remember();
+    toast("Saved as the usual schedule.");
+  });
+
   // Names to pick from: ones used before, or from a setup link. Notes after a name, like OC or @6, aren't part of it.
   const listOf = id => names[FIELDS[id]?.sup ? "sup" : "staff"];
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   function learn(id) {
     if (!FIELDS[id]) return;
-    const name = (data[id] || "").replace(/\s*(@.*|\bOC\b.*)$/i, "").trim(), list = listOf(id);
+    const name = bare(data[id] || ""), list = listOf(id);
     if (name.length < 2 || list.some(n => same(n, name))) return;
     list.push(FIELDS[id].sup ? name.toUpperCase() : name);
     list.sort((a, b) => a.localeCompare(b));
@@ -236,17 +258,21 @@
     thing: "staff schedule",
     changed: remember,
     clear() {
-      if (!confirm("Clear the whole schedule and start over? Your list of names stays.")) return;
-      const keep = names;
+      if (!confirm(Object.keys(usual).length ? "Clear the schedule and start over? Full-time staff go back in their usual places." : "Clear the whole schedule and start over? Your list of names stays.")) return;
+      const keep = names, places = usual;
       try { localStorage.removeItem(KEY); } catch {}
       load();
       names = keep;
-      remember();
+      usual = places;
+      place();
+      fill();
     },
   });
   load();
   // A link can carry a filled-in schedule after its #, which browsers don't send to the site.
-  // "#staff=Ann,Bob&sup=MS. LEE" is a setup link: it only adds names to pick from.
+  // "#staff=Ann,Bob&sup=MS. LEE" is a setup link: it only adds names to pick from. With
+  // "&per=Bob&usual=A_a_A.B" it also sets the usual schedule. That's the 42 tours in order,
+  // each with a letter per line for the name's place in its list, _ for open, small for on call.
   function setup() {
     const from = new URLSearchParams(location.hash.slice(1));
     if (!from.has("staff") && !from.has("sup")) return;
@@ -254,8 +280,19 @@
     for (const k of ["staff", "sup"]) for (const n of (from.get(k) || "").split(",").map(n => n.trim().slice(0, 40)))
       if (n && !names[k].some(o => same(o, n))) names[k].push(n);
     for (const k in names) names[k].sort((a, b) => a.localeCompare(b));
+    const tours = (from.get("usual") || "").split(".");
+    if (tours.length === 42) {
+      usual = {};
+      if (from.get("per")) usual.per = from.get("per").split(",").join(", ").slice(0, FOOT.per.max);
+      tours.forEach((tour, i) => [...tour].slice(0, 5).forEach((c, s) => {
+        const name = (from.get(s === 4 ? "sup" : "staff") || "").split(",")[c.toUpperCase().charCodeAt(0) - 65];
+        if (name) usual[`${i / 21 | 0}-${(i / 3 | 0) % 7}-${i % 3}-${s}`] = name.slice(0, 36) + (c > "Z" && c !== "_" ? " OC" : "");
+      }));
+      place();
+      fill();
+    }
     remember();
-    toast("Your names are ready. Click any line to pick one.");
+    toast(tours.length === 42 ? "Your full-time staff are in place." : "Your names are ready. Click any line to pick one.");
   }
   function linked() {
     setup();
@@ -265,7 +302,7 @@
     let old;
     try { old = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)))); } catch { return void toast("That link didn't work."); }
     if (ids.some(id => data[id]) && !confirm("Replace the schedule that's here with the one in the link?")) return;
-    take(old);
+    take({ ...old, usual: old.usual || usual });
     fill();
   }
   linked();
