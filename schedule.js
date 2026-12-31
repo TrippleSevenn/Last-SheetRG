@@ -41,6 +41,7 @@
     pic.innerHTML = svg(sheet(data, all));
     days.innerHTML = all.map((date, i) => `<button type="button" data-day="${i}" aria-pressed="${i === day}">${DAY_NAMES[i % 7].slice(0, 3)}<small>${date.split("/").slice(0, 2).join("/")}</small></button>`).join("");
     for (const cell of fields.children) cell.classList.toggle("away", +cell.dataset.day !== day);
+    $("#no-names").hidden = names.staff.length + names.sup.length > 0;
     document.querySelectorAll("[data-period]").forEach(b => b.setAttribute("aria-pressed", start === period(+b.dataset.period)));
     const bad = [...new Set(Object.entries(data).flatMap(([id, t]) => clean(t, FOOT[id] ? "hankenBold" : WORDING[id]?.font).bad))];
     $("#menu-note").textContent = bad.length ? `The schedule can't print: ${bad.join(" ")}` : "";
@@ -274,7 +275,10 @@
   // "&per=Bob&usual=A_a_A.B" it also sets the usual schedule. That's the 42 tours in order,
   // each with a letter per line for the name's place in its list, _ for open, small for on call.
   function setup() {
-    const from = new URLSearchParams(location.hash.slice(1));
+    // Some apps send the link with its = and & written as codes.
+    let raw = location.hash.slice(1);
+    if (/^\w+%3D/i.test(raw)) try { raw = decodeURIComponent(raw); } catch {}
+    const from = new URLSearchParams(raw);
     if (!from.has("staff") && !from.has("sup")) return;
     history.replaceState(null, "", location.pathname);
     for (const k of ["staff", "sup"]) for (const n of (from.get(k) || "").split(",").map(n => n.trim().slice(0, 40)))
@@ -288,6 +292,8 @@
         const name = (from.get(s === 4 ? "sup" : "staff") || "").split(",")[c.toUpperCase().charCodeAt(0) - 65];
         if (name) usual[`${i / 21 | 0}-${(i / 3 | 0) % 7}-${i % 3}-${s}`] = name.slice(0, 36) + (c > "Z" && c !== "_" ? " OC" : "");
       }));
+      // Other names here already: offer a fresh start, or fill in around them.
+      if (ids.some(id => data[id] && data[id] !== usual[id]) && confirm("There's already a schedule here. Start a new one with only full-time staff in place? Cancel keeps it.")) data = {};
       place();
       fill();
     }
@@ -307,6 +313,7 @@
   }
   linked();
   addEventListener("hashchange", linked);
+  draw();
   // A refresh puts the browser's own old text back in the boxes, so fill them again after it.
   addEventListener("pageshow", () => fill());
   // The schedule open in two tabs stays the same in both.
