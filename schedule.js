@@ -22,7 +22,7 @@
       return `<div class="slot${f.sup ? " sup" : ""}" >${word(`n-${id}`, `Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, what line ${s + 1} is called`)}<input class="name" style="${box(f)}" data-id="${id}" aria-label="Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, ${who}" maxlength="${f.max}" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${f.sup ? "Pick supervisor" : "Pick a name"}"></div>`;
     }).join("")}</div>`);
   });
-  // What goes in the email or text with the schedule, unless it's been changed.
+  // What goes in the text with the schedule, unless it's been changed.
   // {time} is the time of day when it's sent: morning until noon, evening from 5.
   // {week} is "weekend" from Friday to Sunday, and "week" on other days.
   const MESSAGE = `Good {time} Team,

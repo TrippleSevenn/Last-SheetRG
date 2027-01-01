@@ -3,7 +3,7 @@
 //   pdf(n)    makes the PDF with n copies
 //   pack()    the sheet's state, with what's typed as d (see text.js)
 //   art(state) the sheet as a picture: { inner, page }, its SVG and size in points
-//   message(state) what to write with it, if there's anything particular to say
+//   message(state) the words for a text message, if any; the email then has only the sheet
 //   name()    its file name, without .pdf
 //   subject() the subject of the email
 //   thing     what it's called, like "menu"
@@ -36,14 +36,14 @@ function dock({ pdf, pack, art, message, name, subject, thing, clear, changed })
   box.setAttribute("aria-labelledby", "shared-title");
   box.innerHTML = `<h2 id="shared-title">Outlook is opening</h2>
     <p>The ${thing} is already copied. In the new email:</p>
-    <ol class="how"><li>Type who it's going to</li><li>${message ? "Click under the message" : "Click in the message"} and press <kbd>Ctrl</kbd> + <kbd>V</kbd></li><li>Press Send</li></ol>
+    <ol class="how"><li>Type who it's going to</li><li>Click in the message and press <kbd>Ctrl</kbd> + <kbd>V</kbd></li><li>Press Send</li></ol>
     <p id="copy-failed" hidden>This browser didn't allow copying. Use "Download the PDF" below and drag it into the email.</p>
     <p>Outlook didn't open? <button type="button" class="plain" id="outlook-here">Open it in this browser</button></p>
     <p>Want the PDF attached too? <button type="button" class="plain" id="share-pdf">Download the PDF</button> and drag it into the email.</p>
     <button type="button" id="shared-done">Done</button>`;
   bar.after(box);
   bar.querySelector("#share").textContent = phone ? "Share" : "Email";
-  const outlook = () => `https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(message ? `${message(pack())}\n\n` : `Hello,\n\nHere is the ${thing}.\n\n`)}`;
+  const outlook = () => `https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent(subject())}${message ? "" : `&body=${encodeURIComponent(`Hello,\n\nHere is the ${thing}.\n\n`)}`}`;
   function open(edge) {
     const a = document.createElement("a");
     // On Windows, this address opens Edge from any other browser. Edge itself ignores it.
@@ -66,7 +66,7 @@ function dock({ pdf, pack, art, message, name, subject, thing, clear, changed })
   }
   async function share() {
     if (phone) {
-      try { await navigator.share({ files: [new File([await bytes(1)], `${name()}.pdf`, { type: "application/pdf" })], title: subject(), ...(message && { text: message(pack()) }) }); }
+      try { await navigator.share({ files: [new File([await bytes(1)], `${name()}.pdf`, { type: "application/pdf" })], title: subject() }); }
       catch (e) { if (e.name !== "AbortError") toast("Tap Share once more."); }
       return;
     }
