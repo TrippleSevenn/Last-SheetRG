@@ -29,6 +29,8 @@ The Staff Schedule works the same way: `schedule.html`, with its layout in `sche
 `node tools/staff-schedule.js`. The staff
 and their usual places are in `schedule-names.js`, which anyone can read. Changes made on the page stay in the browser.
 
+What's filled in stays in that browser until its timer runs out (`keep.js`, 3 days after the last change unless it's set otherwise).
+
 Both pages share `dock.js` (the bar at the bottom) and `text.js`. Text on a computer shows a code to scan with a phone; the
 sheet travels inside the code, so nothing is stored. The code is drawn by `assets/vendor/qrcode.js` (qrcode-generator, MIT).
 

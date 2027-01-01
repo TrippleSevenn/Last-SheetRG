@@ -1,5 +1,5 @@
 // The Weekly Menu page: type on the menu, then print it. What's typed is saved
-// in this browser only, until Clear is clicked. It's never sent anywhere.
+// in this browser only, until Clear is clicked or its timer runs out (keep.js).
 (() => {
   const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, sheet, pdf } = window.MENU, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days");
@@ -40,16 +40,19 @@
   // Saves the menu as it's typed. Storage can be turned off: then it's just not kept.
   const KEY = "weekly-menu";
   function remember() {
-    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, red, day, week, qty: bar.copies })); } catch {}
+    if (!ready) return;
+    const all = { data, red, day, week, qty: bar.copies, ...timer.saved() };
+    try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
+  const typed = () => Object.keys(data).some(id => FIELDS[id]?.row && data[id].trim());
   function recall() {
     let old;
     try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    old = timer.take(old);
     ({ data, red, day, week } = old?.data ? old : { data: { title: "NEW VIEW" }, red: [], day: 0, week: "" });
     bar.copies = old?.qty || 1;
     // With no food typed yet, an old week is no use: start on this one.
-    const typed = Object.keys(data).some(id => FIELDS[id]?.row && data[id].trim());
-    if (!week || (!typed && week < iso(satOf(0)))) return setWeek(satOf(0));
+    if (!week || (!typed() && week < iso(satOf(0)))) return setWeek(satOf(0));
     $("#start").value = week;
     fill();
   }
@@ -189,7 +192,21 @@
     ready = false;
     recall();
     ready = true;
+    remember();
   }
+  const timer = keeping({
+    thing: "menu",
+    parts: ["data", "red", "week"],
+    contents: () => ({ data, red, week }),
+    filled: typed,
+    save: remember,
+    load,
+    restore(sheet) {
+      ({ data, red, week } = sheet);
+      $("#start").value = week;
+      fill();
+    },
+  });
   load();
   // A refresh puts the browser's own old text back in the boxes, so fill them again after it.
   addEventListener("pageshow", () => fill());

@@ -53,7 +53,9 @@
     draw();
   }
   function remember() {
-    if (ready) try { localStorage.setItem(KEY, JSON.stringify({ data, names, usual, start, day, qty: bar.copies })); } catch {}
+    if (!ready) return;
+    const all = { data, names, usual, start, day, qty: bar.copies, ...timer.saved() };
+    try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
   // Keeps only what belongs on the schedule, whatever was stored or linked.
   function take(old) {
@@ -74,11 +76,14 @@
   const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   function load() {
     ready = false;
-    take(stored());
+    take(timer.take(stored()));
     // A browser without a usual schedule gets the site's, around anything already typed.
     if (window.STAFF && !Object.keys(usual).length) use(new Map(Object.entries(window.STAFF)));
+    // Its time was up: start a new one, with full-time staff in place.
+    else if (timer.wiped) place();
     fill();
     ready = true;
+    remember();
   }
 
   // Dates. Picking other weeks writes them all again, over any that were retyped.
@@ -277,6 +282,18 @@
       names = keep;
       usual = places;
       place();
+      fill();
+    },
+  });
+  const timer = keeping({
+    thing: "schedule",
+    parts: ["data", "start"],
+    contents: () => ({ data, start }),
+    filled: () => [...ids, "per", "vac"].some(id => (data[id] || "") !== (usual[id] || "")) || Object.keys(data).some(id => WORDING[id]),
+    save: remember,
+    load,
+    restore(sheet) {
+      take({ ...sheet, names, usual, day, qty: bar.copies });
       fill();
     },
   });

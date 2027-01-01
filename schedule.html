@@ -20,7 +20,8 @@
 <main class="wide">
   <h1>Staff Schedule</h1>
   <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and pick or type a name</li><li>Print</li></ol>
-  <p class="saved">Everything on the schedule can be changed, headings and dates too: just click it. It saves by itself on this computer until you click Clear.</p>
+  <p class="saved">Everything on the schedule can be changed, headings and dates too: just click it.</p>
+  <div class="keep" id="keep"></div>
   <div class="week">
     <div role="group" aria-label="Pick the 2 weeks"><button type="button" data-period="0">These 2 weeks</button><button type="button" data-period="1">Next 2 weeks</button></div>
     <label>Other start <input type="date" id="start"></label>
@@ -51,6 +52,7 @@
 <script src="print.js"></script>
 <script src="text.js"></script>
 <script src="dock.js"></script>
+<script src="keep.js"></script>
 <script src="schedule-names.js"></script>
 <script src="schedule.js"></script>
 </body>
