@@ -76,7 +76,7 @@ Wishing you all a safe and wonderful {week}.`;
   }
   function remember() {
     if (!ready) return;
-    const all = { data, names, usual, start, day, qty: bar.copies, ...timer.saved() };
+    const all = { data, names, usual, extra, start, day, qty: bar.copies, ...timer.saved() };
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
   // Keeps only what belongs on the schedule, whatever was stored or linked.
@@ -91,20 +91,26 @@ Wishing you all a safe and wonderful {week}.`;
     usual = {};
     for (const id of [...ids, "per"]) { const t = text(old?.usual?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) usual[id] = t; }
     if (typeof old?.usual?.message === "string") usual.message = text(old.usual.message, 700);
-    for (const id in usual) if (isExtra(usual[id])) delete usual[id];
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
     // A schedule nobody has filled in is no use with old dates.
     if (!ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
     day = old?.day >= 0 && old.day < 14 ? Math.floor(old.day) : 0;
     bar.copies = old?.qty >= 1 ? Math.min(100, Math.floor(old.qty)) : 1;
   }
-  const isExtra = name => typeof name === "string" && (window.STAFF?.extra || "").split(",").some(n => n && same(n, bare(name)));
+  // Staff who can be picked but are never in place on a new schedule.
+  let extra = [];
+  const isExtra = name => typeof name === "string" && extra.some(n => same(n, bare(name)));
   const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   function load() {
     ready = false;
     const old = timer.take(stored());
-    // Someone who's no longer full-time leaves a schedule nobody has changed yet.
-    if (old?.data && old.usual && !ids.some(id => (old.data[id] || "") !== (old.usual[id] || ""))) for (const id of ids) if (isExtra(old.data[id])) delete old.data[id];
+    extra = Array.isArray(old?.extra) ? old.extra.filter(n => typeof n === "string") : (window.STAFF?.extra || "").split(",").filter(Boolean);
+    // Saved before the site took someone off full-time: they leave the usual schedule, and
+    // this one too if nobody has changed it yet.
+    if (old?.usual && !old.extra) {
+      const fresh = old.data && !ids.some(id => (old.data[id] || "") !== (old.usual[id] || ""));
+      for (const id of ids) if (isExtra(old.usual[id])) { delete old.usual[id]; if (fresh) delete old.data[id]; }
+    }
     take(old);
     // A browser without a usual schedule gets the site's, around anything already typed.
     if (window.STAFF && !Object.keys(usual).length) use(new Map(Object.entries(window.STAFF)));
@@ -152,7 +158,8 @@ Wishing you all a safe and wonderful {week}.`;
     const letters = n => [...n.toLowerCase().replace(/[^\p{L}]/gu, "")].sort().join("");
     const per = (data.per || "").split(",").map(letters).filter(Boolean), full = ids.filter(id => data[id] && !isExtra(data[id]) && !per.includes(letters(bare(data[id]))));
     if (!full.length) return void toast("Put your full-time staff on the schedule first.");
-    if (!confirm("Save this as the usual schedule? Everyone here who isn't in the per-diems line will be in these places whenever you start a new one.")) return;
+    const out = [...new Set(ids.filter(id => data[id] && isExtra(data[id])).map(id => bare(data[id])))].join(", ");
+    if (!confirm(`Save this as the usual schedule? Everyone here who isn't in the per-diems line will be in these places whenever you start a new one.${out ? ` Not full-time, so left out: ${out}. You can change that in "Edit full-time staff".` : ""}`)) return;
     usual = Object.fromEntries(full.map(id => [id, data[id]]));
     if (data.per) usual.per = data.per;
     if (data.message !== undefined) usual.message = data.message;
@@ -322,11 +329,14 @@ Wishing you all a safe and wonderful {week}.`;
     changed: remember,
     clear() {
       if (!confirm(Object.keys(usual).length ? "Clear the schedule and start over? Full-time staff go back in their usual places." : "Clear the whole schedule and start over? Your list of names stays.")) return;
-      const keep = names, places = usual;
+      const keep = names, places = usual, apart = extra;
       try { localStorage.removeItem(KEY); } catch {}
       load();
+      // Only this browser's own full-time staff, not the ones the site started with.
+      data = {};
       names = keep;
       usual = places;
+      extra = apart;
       place();
       fill();
     },
@@ -344,6 +354,27 @@ Wishing you all a safe and wonderful {week}.`;
     },
   });
   load();
+  editingStaff({
+    button: $("#staff"),
+    bare,
+    current: () => ({ usual, names }),
+    save({ usual: next, renamed, added, gone }) {
+      const was = usual, now = text => { const r = renamed.find(([old]) => same(old, bare(text))); return r ? r[1] + text.slice(bare(text).length) : text; };
+      for (const id of ids) {
+        // Lines on this schedule that are still as usual follow along; the others stay, renamed.
+        if ((data[id] || "") === (was[id] || "")) { if (next[id]) data[id] = next[id]; else delete data[id]; }
+        else if (data[id]) data[id] = now(data[id]);
+      }
+      for (const k of ["per", "vac"]) if (data[k]) data[k] = data[k].split(", ").map(now).join(", ");
+      usual = { ...next, ...(was.per && { per: was.per.split(", ").map(now).join(", ") }), ...(was.message !== undefined && { message: was.message }) };
+      for (const k in names) names[k] = [...new Set(names[k].map(now))];
+      extra = [...extra, ...gone].filter((n, i, all) => !added.some(a => same(a, n)) && all.findIndex(o => same(o, n)) === i);
+      ids.forEach(id => { const name = usual[id] && bare(usual[id]), list = listOf(id); if (name && !list.some(n => same(n, name))) list.push(name); });
+      for (const k in names) names[k].sort((a, b) => a.localeCompare(b));
+      fill();
+      toast("Full-time staff saved.");
+    },
+  });
   uploading({
     button: $("#upload"),
     names: () => names,

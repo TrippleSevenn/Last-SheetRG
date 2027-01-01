@@ -31,6 +31,9 @@ and their usual places are in `schedule-names.js`, which anyone can read. Change
 
 What's filled in stays in that browser until its timer runs out (`keep.js`, 3 days after the last change unless it's set otherwise).
 
+"Edit full-time staff" (`schedule-staff.js`) changes who starts on every new schedule and on which shifts, in that browser.
+`schedule-names.js` has the ones the site begins with; its `extra` staff can be picked but are never placed.
+
 "Upload a PDF or scan" on the schedule page (`schedule-upload.js`) puts a printed schedule back on the page. PDFs saved from
 the site carry their own names; scans and photos are read in the browser by `schedule-scan.js`, and never sent anywhere.
 PDFs are opened with `assets/vendor/pdf.min.mjs` (PDF.js, Apache 2.0).

@@ -51,3 +51,16 @@
   #fields .slot .name { padding-left: 10px; font-size: 18px; }
   #fields .picks { grid-column: 1 / -1; margin: 0 6px 6px; }
 }
+
+/* Edit full-time staff. */
+#full-time { width: min(680px, calc(100vw - 24px)); } #full-time h3 { margin: 22px 0 4px; font-size: 20px; }
+.person, #full-time .add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#full-time input { flex: 1 1 150px; min-width: 0; min-height: 46px; padding: 0 12px; border: 2px solid #aab6d6; border-radius: 10px; color: #1f2e5e; font-size: 17px; font-weight: 600; }
+#full-time .person > button, #full-time .add button { min-height: 46px; padding: 0 14px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-weight: 700; }
+#full-time .when { min-width: 112px; } #full-time .when[aria-expanded=true], #full-time .add button { background: #34498a; color: #fff; } #full-time .person > .off { border-color: #a3213f; color: #a3213f; }
+.grids { width: 100%; padding: 12px; border-radius: 12px; background: #e4e9f6; } .grid { display: grid; grid-template-columns: 82px repeat(7, 1fr); gap: 5px; align-items: center; text-align: center; font-size: 14px; } .grid + .grid { margin-top: 16px; } .grid b, .grid .hours { text-align: left; }
+.grid button { min-width: 0; height: 42px; padding: 0; border: 2px solid #34498a; border-radius: 8px; background: #fff; color: #fff; font-size: 20px; font-weight: 700; } .grid button[aria-pressed=true] { background: #34498a; } .grid button:disabled { border-color: #aab6d6; background: #ccd3e6; } .grid .taken::before { content: "•"; color: #6b7aa8; }
+#full-time .problem { font-weight: 700; color: #a3213f; } #full-time .problem:empty { display: none; }
+#full-time .finish { position: sticky; bottom: -28px; display: flex; gap: 12px; margin: 16px -28px -28px; padding: 14px 28px 20px; background: #fff; border-top: 1px solid #ccd3e6; } #full-time .finish .done { margin: 0; } #full-time .save { border: 0; background: #fdb940; }
+@media (max-width: 600px) { #full-time { padding: 20px 16px; } #full-time .finish { bottom: -20px; margin: 16px -16px -20px; padding: 12px 16px; } #full-time .person > input { flex-basis: 100%; } #full-time .person > button { flex: 1; } .grids { padding: 8px; } .grid { grid-template-columns: 62px repeat(7, 1fr); gap: 3px; font-size: 12px; } }
+.person { scroll-margin-top: 12px; }
