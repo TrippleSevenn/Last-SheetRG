@@ -23,11 +23,19 @@
     }).join("")}</div>`);
   });
   // What goes in the email or text with the schedule, unless it's been changed.
-  const MESSAGE = `Good Evening Team,
+  // {time} is the time of day when it's sent: morning until noon, evening from 5.
+  const MESSAGE = `Good {time} Team,
 
 Above you will find the schedule for the next two weeks. Kindly be reminded that no individual is authorized to make any additions or deletions to the schedule without my prior knowledge and approval.
 
 Wishing you all a safe and wonderful weekend.`;
+  const TIMES = ["Morning", "Afternoon", "Evening"], timeNow = () => { const h = new Date().getHours(); return h < 12 ? 0 : h < 17 ? 1 : 2; };
+  const say = (words, time) => (words ?? MESSAGE).replace("{time}", TIMES[time] || TIMES[timeNow()]);
+  let shown = 0;
+  function greet() {
+    shown = timeNow();
+    $("#message").value = say(data.message, shown);
+  }
   const inputs = [...document.querySelectorAll("input[data-id]")], lines = inputs.filter(t => FIELDS[t.dataset.id]);
   // What a box holds: what was typed, or for printed words, what they say already.
   const auto = id => id.startsWith("date-") ? dates()[id.slice(5)] : WORDING[id]?.text || "", now = id => data[id] ?? auto(id);
@@ -57,7 +65,7 @@ Wishing you all a safe and wonderful weekend.`;
   function fill() {
     inputs.forEach(t => t.value = now(t.dataset.id));
     $("#start").value = start;
-    $("#message").value = data.message ?? MESSAGE;
+    greet();
     draw();
   }
   function remember() {
@@ -270,10 +278,14 @@ Wishing you all a safe and wonderful weekend.`;
   });
 
   $("#message").addEventListener("input", e => {
-    data.message = e.target.value;
+    // Its greeting keeps following the clock, unless a different one is typed.
+    data.message = e.target.value.replace(new RegExp(`^(\\s*Good )${TIMES[shown]}\\b`), "$1{time}");
     if (data.message === MESSAGE) delete data.message;
     draw();
   });
+  const again = () => { if (shown !== timeNow() && document.activeElement !== $("#message")) greet(); };
+  setInterval(again, 30000);
+  for (const on of ["visibilitychange", "focusout", "click"]) document.addEventListener(on, () => setTimeout(again));
   $("#first-words").addEventListener("click", () => {
     delete data.message;
     fill();
@@ -285,7 +297,7 @@ Wishing you all a safe and wonderful weekend.`;
     // Names as one letter a line, which makes the code to scan much simpler.
     pack() {
       const who = [...new Set(ids.map(id => data[id]).filter(Boolean))], rest = Object.entries(data).filter(([id]) => !FIELDS[id]);
-      return { d: Object.fromEntries(rest), w: who, l: ids.map(id => data[id] ? String.fromCharCode(48 + who.indexOf(data[id])) : ".").join(""), a: start };
+      return { d: Object.fromEntries(rest), w: who, l: ids.map(id => data[id] ? String.fromCharCode(48 + who.indexOf(data[id])) : ".").join(""), a: start, t: timeNow() };
     },
     art({ d, w, l, a }) {
       const all = { ...d };
@@ -294,7 +306,7 @@ Wishing you all a safe and wonderful weekend.`;
     },
     name: () => `staff-schedule-${start}`,
     subject: () => `Staff Schedule ${dates()[0]} - ${dates()[13]}`,
-    message: s => s.d.message ?? MESSAGE,
+    message: s => say(s.d.message, s.t),
     thing: "staff schedule",
     changed: remember,
     clear() {
