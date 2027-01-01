@@ -27,7 +27,7 @@
   // {week} is "weekend" from Friday to Sunday, and "week" on other days.
   const MESSAGE = `Good {time} Team,
 
-Above you will find the schedule for the next two weeks. Kindly be reminded that no individual is authorized to make any additions or deletions to the schedule without my prior knowledge and approval.
+Below you will find the schedule for the next two weeks. Kindly be reminded that no individual is authorized to make any additions or deletions to the schedule without my prior knowledge and approval.
 
 Wishing you all a safe and wonderful {week}.`;
   const TIMES = ["Morning", "Afternoon", "Evening"], WEEK = ["week", "weekend"];
