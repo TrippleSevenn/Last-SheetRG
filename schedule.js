@@ -255,6 +255,7 @@
 
   const bar = dock({
     pdf: n => pdf(PDFLib, sheet(data, dates()), n),
+    art: () => ({ inner: svg(sheet(data, dates())), page: PAGE }),
     name: () => `staff-schedule-${start}`,
     subject: () => `Staff Schedule ${dates()[0]} - ${dates()[13]}`,
     thing: "staff schedule",

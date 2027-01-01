@@ -173,6 +173,7 @@
 
   const bar = dock({
     pdf: n => pdf(PDFLib, sheet(data, red), n),
+    art: () => ({ inner: svg(sheet(data, red)), page: PAGE }),
     name: () => `weekly-menu${week && "-" + week}`,
     subject: () => `Weekly Menu ${data.range || ""}`.replace(/\s+/g, " ").trim(),
     thing: "weekly menu",

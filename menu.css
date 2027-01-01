@@ -44,7 +44,8 @@ main h1 { font-size: 40px; line-height: 1.1; }
 #shared h2 { font-size: 28px; }
 #shared .how { flex-direction: column; gap: 14px; margin: 18px 0; font-size: 18px; } #shared .how li { display: block; position: relative; padding: 4px 0 0 46px; }
 #shared .how li::before { position: absolute; left: 0; top: 0; } #shared b { overflow-wrap: anywhere; }
-#share-plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
+#shared p { margin-top: 12px; } #shared kbd { padding: 2px 9px; border: 2px solid #34498a; border-radius: 7px; background: #eef1fa; font: 700 17px Cabin, system-ui, sans-serif; } #copy-failed { font-weight: 700; color: #a3213f; }
+#shared .plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
 #shared-done { width: 100%; min-height: 52px; margin-top: 20px; border: 0; border-radius: 10px; background: #fdb940; color: #1f2e5e; font-size: 18px; font-weight: 700; }
 
 @media (min-width: 901px) {

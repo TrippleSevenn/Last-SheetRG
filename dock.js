@@ -1,11 +1,12 @@
 // The bar at the bottom of the weekly menu and staff schedule pages:
-// clear, quantity, download, share and print.
+// clear, quantity, download, email and print.
 //   pdf(n)    makes the PDF with n copies
+//   art()     the same sheet as a picture: { inner, page }, its SVG and size in points
 //   name()    its file name, without .pdf
 //   subject() the subject of the email
 //   thing     what it's called, like "menu"
 //   clear()   starts over; changed() runs when the quantity changes
-function dock({ pdf, name, subject, thing, clear, changed }) {
+function dock({ pdf, art, name, subject, thing, clear, changed }) {
   const bar = document.querySelector(".dock"), qty = bar.querySelector("#qty");
   const copies = () => Math.min(100, Math.max(1, Math.floor(qty.value) || 1));
   const bytes = async n => {
@@ -23,43 +24,60 @@ function dock({ pdf, name, subject, thing, clear, changed }) {
     a.remove();
   }
 
-  // Share: a website can't attach a file to an Outlook email itself, so this makes an
-  // unsent email with the PDF in it, which opens in Outlook ready to address. Phones
-  // have a share menu that takes the PDF directly. One copy, whatever the quantity.
+  // Email: a website can't put a file in an Outlook email unless the company's IT lets it
+  // into people's mailboxes. So this copies the sheet as a picture and opens a new Outlook
+  // email, in Edge where staff are signed in, ready to paste it. Phones have a share menu
+  // that takes the PDF directly. One copy, whatever the quantity.
+  const phone = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [new File([""], "a.pdf", { type: "application/pdf" })] });
   const box = document.createElement("dialog");
   box.id = "shared";
   box.setAttribute("aria-labelledby", "shared-title");
-  box.innerHTML = `<h2 id="shared-title">Your email is ready</h2>
-    <ol class="how"><li>Open the file that just downloaded: <b id="shared-file"></b></li><li>Outlook opens with the ${thing} attached</li><li>Type who it's going to and press Send</li></ol>
-    <p>PDF not attached, or Outlook didn't open? <button type="button" id="share-plain">Start a blank email instead</button> The PDF downloads too, so you can drag it in.</p>
+  box.innerHTML = `<h2 id="shared-title">Outlook is opening</h2>
+    <p>The ${thing} is already copied. In the new email:</p>
+    <ol class="how"><li>Type who it's going to</li><li>Click in the message and press <kbd>Ctrl</kbd> + <kbd>V</kbd></li><li>Press Send</li></ol>
+    <p id="copy-failed" hidden>This browser didn't allow copying. Use "Download the PDF" below and drag it into the email.</p>
+    <p>Outlook didn't open? <button type="button" class="plain" id="outlook-here">Open it in this browser</button></p>
+    <p>Want the PDF attached too? <button type="button" class="plain" id="share-pdf">Download the PDF</button> and drag it into the email.</p>
     <button type="button" id="shared-done">Done</button>`;
   bar.after(box);
-  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
-  const lines = s => s.replace(/.{76}(?=.)/g, "$&\r\n");
-  function email(file) {
-    const text = s => b64(new TextEncoder().encode(s)), edge = "=_rising_ground";
-    return ["X-Unsent: 1", `Subject: =?UTF-8?B?${text(subject())}?=`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${edge}"`, "",
-      `--${edge}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", lines(text(`<html><body><p>Hello,</p><p>The ${thing} is attached.</p></body></html>`)),
-      `--${edge}`, `Content-Type: application/pdf; name="${name()}.pdf"`, "Content-Transfer-Encoding: base64", `Content-Disposition: attachment; filename="${name()}.pdf"`, "", lines(b64(file)),
-      `--${edge}--`, ""].join("\r\n");
+  bar.querySelector("#share").textContent = phone ? "Share" : "Email";
+  const outlook = () => `https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(`Hello,\n\nHere is the ${thing}.\n\n`)}`;
+  function open(edge) {
+    const a = document.createElement("a");
+    // On Windows, this address opens Edge from any other browser. Edge itself ignores it.
+    a.href = (edge ? "microsoft-edge:" : "") + outlook();
+    if (!edge) { a.target = "_blank"; a.rel = "noopener"; }
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+  async function picture() {
+    const { inner, page: [w, h] } = art(), img = new Image(), canvas = document.createElement("canvas");
+    const href = address(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><rect width="${w}" height="${h}" fill="#fff"/>${inner}</svg>`, "image/svg+xml");
+    img.src = href;
+    await img.decode();
+    canvas.width = w * 2;
+    canvas.height = h * 2;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    URL.revokeObjectURL(href);
+    return new Promise(done => canvas.toBlob(done, "image/png"));
   }
   async function share() {
-    let made;
-    try { made = await bytes(1); } catch { return void toast("That didn't load. Check your connection and try again."); }
-    const file = new File([made], `${name()}.pdf`, { type: "application/pdf" });
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: subject() }); }
+    if (phone) {
+      try { await navigator.share({ files: [new File([await bytes(1)], `${name()}.pdf`, { type: "application/pdf" })], title: subject() }); }
       catch (e) { if (e.name !== "AbortError") toast("Tap Share once more."); }
       return;
     }
-    save(address(email(made), "message/rfc822"), `${name()}.eml`);
-    box.querySelector("#shared-file").textContent = `${name()}.eml`;
+    let copied = true;
+    try { await navigator.clipboard.write([new ClipboardItem({ "image/png": picture() })]); } catch { copied = false; }
+    box.querySelector("#copy-failed").hidden = copied;
     box.showModal();
+    open(/Windows/.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent));
   }
-  box.querySelector("#shared-done").addEventListener("click", () => box.close());
-  box.querySelector("#share-plain").addEventListener("click", async () => {
-    save(address(await bytes(1), "application/pdf"), `${name()}.pdf`);
-    location.href = `mailto:?subject=${encodeURIComponent(subject())}`;
+  box.addEventListener("click", async e => {
+    if (e.target.id === "shared-done") box.close();
+    if (e.target.id === "outlook-here") open(false);
+    if (e.target.id === "share-pdf") try { save(address(await bytes(1), "application/pdf"), `${name()}.pdf`); } catch { toast("That didn't load. Check your connection and try again."); }
   });
 
   function count() {
