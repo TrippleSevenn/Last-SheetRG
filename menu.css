@@ -49,7 +49,9 @@ main h1 { font-size: 40px; line-height: 1.1; }
 #shared .how, .popup .how { flex-direction: column; gap: 14px; margin: 18px 0; font-size: 18px; } #shared .how li, .popup .how li { display: block; position: relative; padding: 4px 0 0 46px; }
 #shared .how li::before, .popup .how li::before { position: absolute; left: 0; top: 0; } #shared b { overflow-wrap: anywhere; }
 #shared p, .popup p { margin-top: 12px; } #shared kbd { padding: 2px 9px; border: 2px solid #34498a; border-radius: 7px; background: #eef1fa; font: 700 17px Cabin, system-ui, sans-serif; } #copy-failed { font-weight: 700; color: #a3213f; }
-#shared .plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
+.popup label { display: block; margin-top: 16px; font-weight: 700; } .message { display: block; width: 100%; margin-top: 12px; padding: 14px 16px; border: 2px solid #aab6d6; border-radius: 10px; background: #fff; color: #1f2e5e; font: 400 17px/1.5 Cabin, system-ui, sans-serif; resize: vertical; } .popup .message { margin-top: 6px; }
+.first-words { min-height: 48px; margin-top: 12px; padding: 0 18px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-weight: 700; } .first-words[hidden] { display: none; }
+#shared .plain, .popup .plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
 #shared-done, .popup .done, .popup .send-text { width: 100%; min-height: 52px; margin-top: 20px; border: 0; border-radius: 10px; background: #fdb940; color: #1f2e5e; font-size: 18px; font-weight: 700; }
 
 .popup .done { border: 2px solid #34498a; background: #fff; } .popup .send-text { min-height: 60px; font-size: 21px; }

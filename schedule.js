@@ -22,6 +22,12 @@
       return `<div class="slot${f.sup ? " sup" : ""}" >${word(`n-${id}`, `Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, what line ${s + 1} is called`)}<input class="name" style="${box(f)}" data-id="${id}" aria-label="Week ${w + 1} ${DAY_NAMES[d]}, ${tour}, ${who}" maxlength="${f.max}" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${f.sup ? "Pick supervisor" : "Pick a name"}"></div>`;
     }).join("")}</div>`);
   });
+  // What goes in the email or text with the schedule, unless it's been changed.
+  const MESSAGE = `Good Evening Team,
+
+Above you will find the schedule for the next two weeks. Kindly be reminded that no individual is authorized to make any additions or deletions to the schedule without my prior knowledge and approval.
+
+Wishing you all a safe and wonderful weekend.`;
   const inputs = [...document.querySelectorAll("input[data-id]")], lines = inputs.filter(t => FIELDS[t.dataset.id]);
   // What a box holds: what was typed, or for printed words, what they say already.
   const auto = id => id.startsWith("date-") ? dates()[id.slice(5)] : WORDING[id]?.text || "", now = id => data[id] ?? auto(id);
@@ -40,9 +46,10 @@
     const all = dates();
     pic.innerHTML = svg(sheet(data, all));
     days.innerHTML = all.map((date, i) => `<button type="button" data-day="${i}" aria-pressed="${i === day}">${DAY_NAMES[i % 7].slice(0, 3)}<small>${date.split("/").slice(0, 2).join("/")}</small></button>`).join("");
+    $("#first-words").hidden = data.message === undefined;
     for (const cell of fields.children) cell.classList.toggle("away", +cell.dataset.day !== day);
     document.querySelectorAll("[data-period]").forEach(b => b.setAttribute("aria-pressed", start === period(+b.dataset.period)));
-    const bad = [...new Set(Object.entries(data).flatMap(([id, t]) => clean(t, FOOT[id] ? "hankenBold" : WORDING[id]?.font).bad))];
+    const bad = [...new Set(Object.entries(data).filter(([id]) => id !== "message").flatMap(([id, t]) => clean(t, FOOT[id] ? "hankenBold" : WORDING[id]?.font).bad))];
     $("#menu-note").textContent = bad.length ? `The schedule can't print: ${bad.join(" ")}` : "";
     remember();
   }
@@ -50,6 +57,7 @@
   function fill() {
     inputs.forEach(t => t.value = now(t.dataset.id));
     $("#start").value = start;
+    $("#message").value = data.message ?? MESSAGE;
     draw();
   }
   function remember() {
@@ -64,9 +72,11 @@
     for (const id of [...ids, ...Object.keys(FOOT)]) { const t = text(old?.data?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) data[id] = t; }
     // Printed words may be emptied, so an empty one counts.
     for (const id in WORDING) if (typeof old?.data?.[id] === "string") data[id] = text(old.data[id], WORDING[id].max);
+    if (typeof old?.data?.message === "string") data.message = text(old.data.message, 700);
     names = { staff: list(old?.names?.staff), sup: list(old?.names?.sup) };
     usual = {};
     for (const id of [...ids, "per"]) { const t = text(old?.usual?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) usual[id] = t; }
+    if (typeof old?.usual?.message === "string") usual.message = text(old.usual.message, 700);
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
     // A schedule nobody has filled in is no use with old dates.
     if (!ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
@@ -116,7 +126,7 @@
   // Only fills open lines, and never puts someone on the same tour twice.
   function place() {
     const there = id => [0, 1, 2, 3, 4].map(s => id.slice(0, -1) + s).some(o => data[o] && same(bare(data[o]), bare(usual[id])));
-    for (const id in usual) if (!data[id] && (!FIELDS[id] || !there(id))) data[id] = usual[id];
+    for (const id in usual) if (id === "message" ? data.message === undefined : !data[id] && (!FIELDS[id] || !there(id))) data[id] = usual[id];
   }
   $("#usual").addEventListener("click", () => {
     // Compared by their letters, so "Antoinette" and "Antionette" are the same person.
@@ -126,6 +136,7 @@
     if (!confirm("Save this as the usual schedule? Everyone here who isn't in the per-diems line will be in these places whenever you start a new one.")) return;
     usual = Object.fromEntries(full.map(id => [id, data[id]]));
     if (data.per) usual.per = data.per;
+    if (data.message !== undefined) usual.message = data.message;
     remember();
     toast("Saved as the usual schedule.");
   });
@@ -258,6 +269,17 @@
     days.children[day].focus({ preventScroll: true });
   });
 
+  $("#message").addEventListener("input", e => {
+    data.message = e.target.value;
+    if (data.message === MESSAGE) delete data.message;
+    draw();
+  });
+  $("#first-words").addEventListener("click", () => {
+    delete data.message;
+    fill();
+    $("#message").focus();
+  });
+
   const bar = dock({
     pdf: n => pdf(PDFLib, sheet(data, dates()), n),
     // Names as one letter a line, which makes the code to scan much simpler.
@@ -272,6 +294,7 @@
     },
     name: () => `staff-schedule-${start}`,
     subject: () => `Staff Schedule ${dates()[0]} - ${dates()[13]}`,
+    message: s => s.d.message ?? MESSAGE,
     thing: "staff schedule",
     changed: remember,
     clear() {
@@ -289,7 +312,7 @@
     thing: "schedule",
     parts: ["data", "start"],
     contents: () => ({ data, start }),
-    filled: () => [...ids, "per", "vac"].some(id => (data[id] || "") !== (usual[id] || "")) || Object.keys(data).some(id => WORDING[id]),
+    filled: () => [...ids, "per", "vac"].some(id => (data[id] || "") !== (usual[id] || "")) || Object.keys(data).some(id => WORDING[id]) || data.message !== usual.message,
     save: remember,
     load,
     restore(sheet) {

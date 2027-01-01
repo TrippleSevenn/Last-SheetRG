@@ -42,7 +42,7 @@ function keeping({ thing, parts, contents, filled, save, load, restore }) {
   });
   // A page left open clears too, but never while someone's typing.
   function check() {
-    if (!late() || document.activeElement?.dataset?.id) return;
+    if (!late() || document.activeElement?.matches("[data-id], .message")) return;
     load();
     toast(`The ${thing} was cleared for a new one.`);
   }
