@@ -24,13 +24,19 @@
   });
   // What goes in the email or text with the schedule, unless it's been changed.
   // {time} is the time of day when it's sent: morning until noon, evening from 5.
+  // {week} is "weekend" from Friday to Sunday, and "week" on other days.
   const MESSAGE = `Good {time} Team,
 
 Above you will find the schedule for the next two weeks. Kindly be reminded that no individual is authorized to make any additions or deletions to the schedule without my prior knowledge and approval.
 
-Wishing you all a safe and wonderful weekend.`;
-  const TIMES = ["Morning", "Afternoon", "Evening"], timeNow = () => { const h = new Date().getHours(); return h < 12 ? 0 : h < 17 ? 1 : 2; };
-  const say = (words, time) => (words ?? MESSAGE).replace("{time}", TIMES[time] || TIMES[timeNow()]);
+Wishing you all a safe and wonderful {week}.`;
+  const TIMES = ["Morning", "Afternoon", "Evening"], WEEK = ["week", "weekend"];
+  // Both as one number: the time of day, plus 3 on a weekend.
+  const timeNow = () => { const d = new Date(), h = d.getHours(); return (h < 12 ? 0 : h < 17 ? 1 : 2) + ([5, 6, 0].includes(d.getDay()) ? 3 : 0); };
+  const say = (words, time) => {
+    const t = [0, 1, 2, 3, 4, 5].includes(time) ? time : timeNow();
+    return (words ?? MESSAGE).replace("{time}", TIMES[t % 3]).replace("{week}", WEEK[t / 3 | 0]);
+  };
   let shown = 0;
   function greet() {
     shown = timeNow();
@@ -278,8 +284,8 @@ Wishing you all a safe and wonderful weekend.`;
   });
 
   $("#message").addEventListener("input", e => {
-    // Its greeting keeps following the clock, unless a different one is typed.
-    data.message = e.target.value.replace(new RegExp(`^(\\s*Good )${TIMES[shown]}\\b`), "$1{time}");
+    // Its greeting and "wonderful week" keep following the clock, unless they're typed differently.
+    data.message = e.target.value.replace(new RegExp(`^(\\s*Good )${TIMES[shown % 3]}\\b`), "$1{time}").replace(new RegExp(`(wonderful )${WEEK[shown / 3 | 0]}\\b`), "$1{week}");
     if (data.message === MESSAGE) delete data.message;
     draw();
   });
