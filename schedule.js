@@ -34,7 +34,7 @@
     return iso(new Date(2026, 11, 19 + 14 * (Math.floor(gone / 14) + n)));
   };
   const write = d => `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`;
-  const dates = () => DAYS.concat(DAYS).map((_, i) => write(dateOf(start, i)));
+  const dates = (from = start) => DAYS.concat(DAYS).map((_, i) => write(dateOf(from, i)));
 
   function draw() {
     const all = dates();
@@ -255,7 +255,16 @@
 
   const bar = dock({
     pdf: n => pdf(PDFLib, sheet(data, dates()), n),
-    art: () => ({ inner: svg(sheet(data, dates())), page: PAGE }),
+    // Names as one letter a line, which makes the code to scan much simpler.
+    pack() {
+      const who = [...new Set(ids.map(id => data[id]).filter(Boolean))], rest = Object.entries(data).filter(([id]) => !FIELDS[id]);
+      return { d: Object.fromEntries(rest), w: who, l: ids.map(id => data[id] ? String.fromCharCode(48 + who.indexOf(data[id])) : ".").join(""), a: start };
+    },
+    art({ d, w, l, a }) {
+      const all = { ...d };
+      ids.forEach((id, i) => { const name = w[l.charCodeAt(i) - 48]; if (name) all[id] = String(name).slice(0, 40); });
+      return { inner: svg(sheet(all, dates(a))), page: PAGE };
+    },
     name: () => `staff-schedule-${start}`,
     subject: () => `Staff Schedule ${dates()[0]} - ${dates()[13]}`,
     thing: "staff schedule",

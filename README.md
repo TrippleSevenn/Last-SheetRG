@@ -29,6 +29,9 @@ The Staff Schedule works the same way: `schedule.html`, with its layout in `sche
 `node tools/staff-schedule.js`. The staff
 and their usual places are in `schedule-names.js`, which anyone can read. Changes made on the page stay in the browser.
 
+Both pages share `dock.js` (the bar at the bottom) and `text.js`. Text on a computer shows a code to scan with a phone; the
+sheet travels inside the code, so nothing is stored. The code is drawn by `assets/vendor/qrcode.js` (qrcode-generator, MIT).
+
 Until a PDF is there, its buttons say that the form hasn't been added yet.
 To add, rename or reorder forms, edit `forms.js`.
 

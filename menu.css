@@ -39,14 +39,18 @@ main h1 { font-size: 40px; line-height: 1.1; }
 .qty input { width: 76px; height: 52px; border: 2px solid #fdb940; border-radius: 9px; background: #fff; color: #1f2e5e; font-size: 22px; font-weight: 700; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .qty input::-webkit-inner-spin-button, .qty input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
-#shared { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 28px; border: 0; border-radius: 16px; color: #1f2e5e; box-shadow: 0 20px 60px rgb(31 46 94 / .5); }
-#shared::backdrop { background: rgb(31 46 94 / .55); }
-#shared h2 { font-size: 28px; }
-#shared .how { flex-direction: column; gap: 14px; margin: 18px 0; font-size: 18px; } #shared .how li { display: block; position: relative; padding: 4px 0 0 46px; }
-#shared .how li::before { position: absolute; left: 0; top: 0; } #shared b { overflow-wrap: anywhere; }
-#shared p { margin-top: 12px; } #shared kbd { padding: 2px 9px; border: 2px solid #34498a; border-radius: 7px; background: #eef1fa; font: 700 17px Cabin, system-ui, sans-serif; } #copy-failed { font-weight: 700; color: #a3213f; }
+#shared, .popup { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 28px; border: 0; border-radius: 16px; color: #1f2e5e; box-shadow: 0 20px 60px rgb(31 46 94 / .5); }
+#shared::backdrop, .popup::backdrop { background: rgb(31 46 94 / .55); }
+#shared h2, .popup h2 { font-size: 28px; }
+#shared .how, .popup .how { flex-direction: column; gap: 14px; margin: 18px 0; font-size: 18px; } #shared .how li, .popup .how li { display: block; position: relative; padding: 4px 0 0 46px; }
+#shared .how li::before, .popup .how li::before { position: absolute; left: 0; top: 0; } #shared b { overflow-wrap: anywhere; }
+#shared p, .popup p { margin-top: 12px; } #shared kbd { padding: 2px 9px; border: 2px solid #34498a; border-radius: 7px; background: #eef1fa; font: 700 17px Cabin, system-ui, sans-serif; } #copy-failed { font-weight: 700; color: #a3213f; }
 #shared .plain { padding: 0; border: 0; background: none; color: #34498a; font-weight: 700; text-decoration: underline; }
-#shared-done { width: 100%; min-height: 52px; margin-top: 20px; border: 0; border-radius: 10px; background: #fdb940; color: #1f2e5e; font-size: 18px; font-weight: 700; }
+#shared-done, .popup .done, .popup .send-text { width: 100%; min-height: 52px; margin-top: 20px; border: 0; border-radius: 10px; background: #fdb940; color: #1f2e5e; font-size: 18px; font-weight: 700; }
+
+.popup .done { border: 2px solid #34498a; background: #fff; } .popup .send-text { min-height: 60px; font-size: 21px; }
+.popup img { display: block; width: 100%; margin-top: 16px; border: 1px solid #ccd3e6; border-radius: 8px; }
+.qr { display: block; width: min(100%, 52vh, 440px); margin: 12px auto 0; }
 
 @media (min-width: 901px) {
   .days, .box-in > span { display: none; }
@@ -91,8 +95,9 @@ main h1 { font-size: 40px; line-height: 1.1; }
   .dock .wide { gap: 10px; padding-block: 10px; }
   .qty { margin-left: auto; } .qty label { display: none; }
   .dock button { min-height: 48px; padding: 0 14px; } .qty input { width: 60px; height: 48px; }
-  .dock #download, .dock #share, .dock #print { flex: 1 0 auto; min-width: 0; padding: 0 10px; font-size: 17px; }
+  .dock #download, .dock #share, .dock #text, .dock #print { flex: 1 0 auto; min-width: 0; padding: 0 10px; font-size: 17px; }
 }
+@media (max-width: 600px) { #download span { display: none; } .dock .wide { column-gap: 8px; } }
 @media (max-width: 900px) { .qty::before { content: "Copies"; margin-right: 6px; } }
 @media (min-width: 901px) and (max-width: 1020px) { .dock #print { min-width: 0; } .dock button { padding: 0 14px; } }
-@media (max-width: 370px) { .qty::before { display: none; } .dock #download, .dock #share, .dock #print { padding: 0 6px; font-size: 15px; } .dock .wide { gap: 8px; padding-inline: 12px; } }
+@media (max-width: 370px) { .qty::before { display: none; } .dock #download, .dock #share, .dock #text, .dock #print { padding: 0 6px; font-size: 15px; } .dock .wide { gap: 8px; padding-inline: 12px; } }

@@ -1,12 +1,13 @@
 // The bar at the bottom of the weekly menu and staff schedule pages:
-// clear, quantity, download, email and print.
+// clear, quantity, download, email, text and print.
 //   pdf(n)    makes the PDF with n copies
-//   art()     the same sheet as a picture: { inner, page }, its SVG and size in points
+//   pack()    the sheet's state, with what's typed as d (see text.js)
+//   art(state) the sheet as a picture: { inner, page }, its SVG and size in points
 //   name()    its file name, without .pdf
 //   subject() the subject of the email
 //   thing     what it's called, like "menu"
 //   clear()   starts over; changed() runs when the quantity changes
-function dock({ pdf, art, name, subject, thing, clear, changed }) {
+function dock({ pdf, pack, art, name, subject, thing, clear, changed }) {
   const bar = document.querySelector(".dock"), qty = bar.querySelector("#qty");
   const copies = () => Math.min(100, Math.max(1, Math.floor(qty.value) || 1));
   const bytes = async n => {
@@ -51,8 +52,8 @@ function dock({ pdf, art, name, subject, thing, clear, changed }) {
     a.click();
     a.remove();
   }
-  async function picture() {
-    const { inner, page: [w, h] } = art(), img = new Image(), canvas = document.createElement("canvas");
+  async function picture(state = pack()) {
+    const { inner, page: [w, h] } = art(state), img = new Image(), canvas = document.createElement("canvas");
     const href = address(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><rect width="${w}" height="${h}" fill="#fff"/>${inner}</svg>`, "image/svg+xml");
     img.src = href;
     await img.decode();
@@ -79,6 +80,8 @@ function dock({ pdf, art, name, subject, thing, clear, changed }) {
     if (e.target.id === "outlook-here") open(false);
     if (e.target.id === "share-pdf") try { save(address(await bytes(1), "application/pdf"), `${name()}.pdf`); } catch { toast("That didn't load. Check your connection and try again."); }
   });
+
+  texting({ bar, thing, draw: picture, pack: () => ({ n: name(), ...pack() }) });
 
   function count() {
     const n = copies();
