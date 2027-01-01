@@ -299,7 +299,7 @@ Wishing you all a safe and wonderful {week}.`;
   });
 
   const bar = dock({
-    pdf: n => pdf(PDFLib, sheet(data, dates()), n),
+    pdf: n => { const { message, ...rest } = data; return pdf(PDFLib, sheet(data, dates()), n, { data: rest, start }); },
     // Names as one letter a line, which makes the code to scan much simpler.
     pack() {
       const who = [...new Set(ids.map(id => data[id]).filter(Boolean))], rest = Object.entries(data).filter(([id]) => !FIELDS[id]);
@@ -339,6 +339,21 @@ Wishing you all a safe and wonderful {week}.`;
     },
   });
   load();
+  uploading({
+    button: $("#upload"),
+    names: () => names,
+    started: () => ids.some(id => data[id] && data[id] !== usual[id]),
+    apply(read) {
+      const { message, per, vac } = data, old = read.foot ? {} : { per, vac };
+      take({ data: { ...old, ...read.data, message }, names, usual, start: read.start || start, day, qty: bar.copies });
+      fill();
+    },
+    done(checked) {
+      for (const [id, text] of checked) if (text.trim()) data[id] = text.trim(); else delete data[id];
+      ids.forEach(learn);
+      fill();
+    },
+  });
   // A link can carry a filled-in schedule after its #, which browsers don't send to the site.
   // "#staff=Ann,Bob&sup=MS. LEE" is a setup link: it only adds names to pick from. With
   // "&per=Bob&usual=A_a_A.B" it also sets the usual schedule. That's the 42 tours in order,

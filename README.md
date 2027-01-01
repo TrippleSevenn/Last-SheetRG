@@ -31,6 +31,10 @@ and their usual places are in `schedule-names.js`, which anyone can read. Change
 
 What's filled in stays in that browser until its timer runs out (`keep.js`, 3 days after the last change unless it's set otherwise).
 
+"Upload a PDF or scan" on the schedule page (`schedule-upload.js`) puts a printed schedule back on the page. PDFs saved from
+the site carry their own names; scans and photos are read in the browser by `schedule-scan.js`, and never sent anywhere.
+PDFs are opened with `assets/vendor/pdf.min.mjs` (PDF.js, Apache 2.0).
+
 Both pages share `dock.js` (the bar at the bottom) and `text.js`. Text on a computer shows a code to scan with a phone; the
 sheet travels inside the code, so nothing is stored. The code is drawn by `assets/vendor/qrcode.js` (qrcode-generator, MIT).
 

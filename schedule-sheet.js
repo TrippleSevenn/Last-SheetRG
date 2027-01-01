@@ -98,6 +98,7 @@
     });
     return { boxes, glyphs: [...words, ...root.DRAW.glyphs(text)] };
   }
-  const pdf = (PDFLib, sheet, copies = 1) => root.DRAW.pdf(PDFLib, sheet, copies, { page: PAGE, title: "Staff Schedule" });
+  // keep: what's on it, carried inside the file so it can be uploaded again.
+  const pdf = (PDFLib, sheet, copies = 1, keep) => root.DRAW.pdf(PDFLib, sheet, copies, { page: PAGE, title: "Staff Schedule", keep: keep && "schedule:" + JSON.stringify(keep) });
   root.SCHEDULE = { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf };
 })(globalThis.window || globalThis);

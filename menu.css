@@ -56,6 +56,7 @@ main h1 { font-size: 40px; line-height: 1.1; }
 
 .popup .done { border: 2px solid #34498a; background: #fff; } .popup .send-text { min-height: 60px; font-size: 21px; }
 .popup img { display: block; width: 100%; margin-top: 16px; border: 1px solid #ccd3e6; border-radius: 8px; }
+#upload-done { border: 0; background: #fdb940; } .checks label { display: block; margin-top: 18px; font-weight: 700; } .checks img { max-width: 340px; margin: 6px 0; } .checks input { width: 100%; min-height: 48px; padding: 0 14px; border: 2px solid #34498a; border-radius: 10px; font-size: 18px; color: #1f2e5e; }
 .qr { display: block; width: min(100%, 52vh, 440px); margin: 12px auto 0; }
 
 @media (min-width: 901px) {
