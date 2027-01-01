@@ -91,16 +91,21 @@ Wishing you all a safe and wonderful {week}.`;
     usual = {};
     for (const id of [...ids, "per"]) { const t = text(old?.usual?.[id], (FIELDS[id] || FOOT[id]).max); if (t.trim()) usual[id] = t; }
     if (typeof old?.usual?.message === "string") usual.message = text(old.usual.message, 700);
+    for (const id in usual) if (isExtra(usual[id])) delete usual[id];
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
     // A schedule nobody has filled in is no use with old dates.
     if (!ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
     day = old?.day >= 0 && old.day < 14 ? Math.floor(old.day) : 0;
     bar.copies = old?.qty >= 1 ? Math.min(100, Math.floor(old.qty)) : 1;
   }
+  const isExtra = name => typeof name === "string" && (window.STAFF?.extra || "").split(",").some(n => n && same(n, bare(name)));
   const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   function load() {
     ready = false;
-    take(timer.take(stored()));
+    const old = timer.take(stored());
+    // Someone who's no longer full-time leaves a schedule nobody has changed yet.
+    if (old?.data && old.usual && !ids.some(id => (old.data[id] || "") !== (old.usual[id] || ""))) for (const id of ids) if (isExtra(old.data[id])) delete old.data[id];
+    take(old);
     // A browser without a usual schedule gets the site's, around anything already typed.
     if (window.STAFF && !Object.keys(usual).length) use(new Map(Object.entries(window.STAFF)));
     // Its time was up: start a new one, with full-time staff in place.
@@ -145,7 +150,7 @@ Wishing you all a safe and wonderful {week}.`;
   $("#usual").addEventListener("click", () => {
     // Compared by their letters, so "Antoinette" and "Antionette" are the same person.
     const letters = n => [...n.toLowerCase().replace(/[^\p{L}]/gu, "")].sort().join("");
-    const per = (data.per || "").split(",").map(letters).filter(Boolean), full = ids.filter(id => data[id] && !per.includes(letters(bare(data[id]))));
+    const per = (data.per || "").split(",").map(letters).filter(Boolean), full = ids.filter(id => data[id] && !isExtra(data[id]) && !per.includes(letters(bare(data[id]))));
     if (!full.length) return void toast("Put your full-time staff on the schedule first.");
     if (!confirm("Save this as the usual schedule? Everyone here who isn't in the per-diems line will be in these places whenever you start a new one.")) return;
     usual = Object.fromEntries(full.map(id => [id, data[id]]));
