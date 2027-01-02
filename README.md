@@ -1,6 +1,6 @@
 # Rising Ground Staff Forms
 
-A plain HTML/CSS/JS site with no build step. Host the folder on any static host.
+A plain HTML/CSS/JS site with no build step. Only saving the menu and schedule online needs a server (`api/`, on Vercel).
 
 ## Adding the PDFs
 
@@ -27,11 +27,27 @@ The Weekly Menu has its own page, `menu.html`, where the food is typed in. Its l
 
 The Staff Schedule works the same way: `schedule.html`, with its layout in `schedule-sheet.js`; after changing it, run
 `node tools/staff-schedule.js`. The staff
-and their usual places are in `schedule-names.js`, which anyone can read. Changes made on the page stay in the browser.
+and their usual places are in `schedule-names.js`, which anyone can read.
 
-What's filled in stays in that browser until its timer runs out (`keep.js`, 3 days after the last change unless it's set otherwise).
+### Where the menu and schedule are saved
 
-"Edit full-time staff" (`schedule-staff.js`) changes who starts on every new schedule and on which shifts, in that browser.
+`settings.js` has one word that decides it:
+
+- `"database"` (now): saved online, the same for everyone. Each week's menu and each 2 weeks' schedule is kept on its own.
+  Changing the schedule takes the PIN, which the server checks; anyone can look at it, and anyone can change the menu.
+- `"browser"`: nothing is stored online. What's filled in stays in that browser until its timer runs out (3 days after the
+  last change unless it's set otherwise), and there's no PIN. This is how the site worked before.
+
+**To go back to storing nothing, change that word to `"browser"` and publish.** The timer and the rest of that version are in
+`keep.js` and still work; they're only hidden. Keep both working when changing these pages. What was already saved online
+stays in the database until it's deleted there.
+
+The online version is `database.js` in the page and `api/` on the server, with its tables in `tools/database.sql`.
+The database address, the PIN and a signing key are settings on Vercel (`DATABASE_URL`, `SCHEDULE_PIN`, `SESSION_SECRET`),
+never in these files. To change the PIN, change `SCHEDULE_PIN` there and redeploy. Earlier versions of each sheet are in the
+`forms.history` table. With `python3 -m http.server` there's no `api/`, so use `"browser"` to try the pages that way.
+
+"Edit full-time staff" (`schedule-staff.js`) changes who starts on every new schedule and on which shifts.
 `schedule-names.js` has the ones the site begins with; its `extra` staff can be picked but are never placed.
 
 "Upload a PDF or scan" on the schedule page (`schedule-upload.js`) puts a printed schedule back on the page. PDFs saved from

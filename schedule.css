@@ -52,6 +52,13 @@
   #fields .picks { grid-column: 1 / -1; margin: 0 6px 6px; }
 }
 
+/* Locked until the PIN is entered: only what's for looking and printing. */
+.in-database .pin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: #e4e9f6; } .pin-bar p { flex: 1 1 300px; }
+.pin-bar button { min-height: 52px; padding: 0 22px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-size: 17px; font-weight: 700; } .pin-bar .unlock { border-color: #fdb940; background: #fdb940; }
+.locked .how, .locked .saved, .locked .more, .locked #clear, .locked #first-words { display: none; }
+.locked .name { background-image: none !important; } .locked .name::placeholder { color: transparent; } .locked .message { background: #f2f4fa; }
+#pin { width: min(380px, calc(100vw - 24px)); } #pin-code { display: block; width: 100%; min-height: 68px; margin-top: 14px; border: 2px solid #34498a; border-radius: 10px; color: #1f2e5e; font-size: 34px; font-weight: 700; letter-spacing: .4em; text-align: center; } #pin-problem { min-height: 1.5em; margin-top: 8px; color: #a3213f; font-weight: 700; }
+#pin .finish { display: flex; gap: 12px; } #pin .finish .done { margin-top: 8px; } #pin .save { border: 0; background: #fdb940; }
 /* Edit full-time staff. */
 #full-time { width: min(680px, calc(100vw - 24px)); } #full-time h3 { margin: 22px 0 4px; font-size: 20px; }
 .person, #full-time .add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

@@ -15,6 +15,11 @@ main h1 { font-size: 40px; line-height: 1.1; }
 .keep { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: #e4e9f6; }
 .keep p { flex: 1 1 420px; } .keep-time { display: flex; align-items: center; gap: 8px; font-weight: 600; } #keep-days { min-width: 66px; text-align: center; font-size: 20px; }
 .keep button { min-width: 48px; min-height: 48px; border: 2px solid #34498a; border-radius: 10px; background: #fff; color: #1f2e5e; font-weight: 700; } .keep button:hover { background: #d3dbf0; } .keep button:disabled { opacity: .4; }
+/* What belongs to saving online and to saving in the browser; settings.js picks which. */
+html:not(.in-database) .db-only, .in-database .keep, .db-only[hidden] { display: none; }
+#save-problem, #no-open { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: #fbe3e8; color: #8c1832; font-weight: 600; } #no-open:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+#no-open button { min-height: 48px; padding: 0 18px; border: 2px solid #8c1832; border-radius: 10px; background: #fff; color: #8c1832; font-weight: 700; }
+.loading .sheet-wrap, .loading .foot, .loading .message, .loading .dock, .loading .more, .loading #days { opacity: .45; pointer-events: none; }
 #bring-back { padding: 0 18px; } #bring-back[hidden] { display: none; }
 .week { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 20px 0; font-weight: 600; }
 .week div { display: flex; gap: 8px; }

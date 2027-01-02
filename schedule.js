@@ -1,7 +1,10 @@
 // The Staff Schedule page: tap or type names on the two-week schedule, then print it.
-// It starts with full-time staff in their usual places, from schedule-names.js. Changes
-// are saved in this browser only, and never sent anywhere.
+// It starts with full-time staff in their usual places, from schedule-names.js. settings.js
+// says where changes are saved: online for everyone, behind a PIN (database.js, "shared"
+// here), or in this browser only, and never sent anywhere (keep.js).
 (() => {
+  const shared = globalThis.SAVE_IN === "database";
+  let sheetDoc, staffDoc, lock, openAt; // Only when shared.
   const $ = s => document.querySelector(s), { PAGE, DAYS, TOURS, FIELDS, FOOT, WORDING, sheet, pdf } = window.SCHEDULE, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days"), KEY = "staff-schedule";
   let data = {}, names = { staff: [], sup: [] }, usual = {}, start = "", day = 0, ready = false, typing = false;
@@ -38,7 +41,8 @@ Wishing you all a safe and wonderful {week}.`;
     return (words ?? MESSAGE).replace("{time}", TIMES[t % 3]).replace("{week}", WEEK[t / 3 | 0]);
   };
   let shown = 0;
-  function greet() {
+  function greet(typing) {
+    if (typing && document.activeElement === $("#message")) return;
     shown = timeNow();
     $("#message").value = say(data.message, shown);
   }
@@ -67,15 +71,17 @@ Wishing you all a safe and wonderful {week}.`;
     $("#menu-note").textContent = bad.length ? `The schedule can't print: ${bad.join(" ")}` : "";
     remember();
   }
-  // Puts data back into the boxes after something other than typing changed it.
-  function fill() {
-    inputs.forEach(t => t.value = now(t.dataset.id));
+  // Puts data back into the boxes after something other than typing changed it. typing: leaves
+  // the box that's being typed in alone.
+  function fill(typing) {
+    inputs.forEach(t => { if (!typing || t !== document.activeElement) t.value = now(t.dataset.id); });
     $("#start").value = start;
-    greet();
+    greet(typing);
     draw();
   }
   function remember() {
     if (!ready) return;
+    if (shared) { staffDoc.changed(); sheetDoc.changed(); return; }
     const all = { data, names, usual, extra, start, day, qty: bar.copies, ...timer.saved() };
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
@@ -93,7 +99,7 @@ Wishing you all a safe and wonderful {week}.`;
     if (typeof old?.usual?.message === "string") usual.message = text(old.usual.message, 700);
     start = /^\d{4}-\d\d-\d\d$/.test(old?.start) ? iso(dateOf(old.start)) : period(0);
     // A schedule nobody has filled in is no use with old dates.
-    if (!ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
+    if (!shared && !ids.some(id => data[id] && data[id] !== usual[id]) && start < period(0)) start = period(0);
     day = old?.day >= 0 && old.day < 14 ? Math.floor(old.day) : 0;
     bar.copies = old?.qty >= 1 ? Math.min(100, Math.floor(old.qty)) : 1;
   }
@@ -102,6 +108,7 @@ Wishing you all a safe and wonderful {week}.`;
   const isExtra = name => typeof name === "string" && extra.some(n => same(n, bare(name)));
   const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   function load() {
+    if (shared) return void openAt(period(0));
     ready = false;
     const old = timer.take(stored());
     extra = Array.isArray(old?.extra) ? old.extra.filter(n => typeof n === "string") : (window.STAFF?.extra || "").split(",").filter(Boolean);
@@ -121,8 +128,11 @@ Wishing you all a safe and wonderful {week}.`;
     remember();
   }
 
-  // Dates. Picking other weeks writes them all again, over any that were retyped.
+  // Dates. Picking other weeks writes them all again, over any that were retyped. Shared,
+  // each 2 weeks is a schedule of its own, so it opens that one.
+  const cycle = to => iso(new Date(2026, 11, 19 + 14 * Math.floor(Math.round((dateOf(to) - new Date(2026, 11, 19)) / 864e5) / 14)));
   function move(to) {
+    if (shared) return void openAt(cycle(to));
     start = to;
     for (const id in data) if (id.startsWith("date-")) delete data[id];
     fill();
@@ -171,7 +181,7 @@ Wishing you all a safe and wonderful {week}.`;
   const listOf = id => names[FIELDS[id]?.sup ? "sup" : "staff"];
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   function learn(id) {
-    if (!FIELDS[id]) return;
+    if (!FIELDS[id] || shared && !lock.open) return;
     const name = bare(data[id] || ""), list = listOf(id);
     if (name.length < 2 || list.some(n => same(n, name))) return;
     list.push(FIELDS[id].sup ? name.toUpperCase() : name);
@@ -253,7 +263,7 @@ Wishing you all a safe and wonderful {week}.`;
     draw();
   }
   document.addEventListener("focusin", e => {
-    if (!e.target.dataset?.id) return;
+    if (!e.target.dataset?.id || shared && !lock.open) return;
     typing = false;
     if (!FOOT[e.target.dataset.id]) e.target.select();
     offer(e.target);
@@ -329,6 +339,7 @@ Wishing you all a safe and wonderful {week}.`;
     changed: remember,
     clear() {
       if (!confirm(Object.keys(usual).length ? "Clear the schedule and start over? Full-time staff go back in their usual places." : "Clear the whole schedule and start over? Your list of names stays.")) return;
+      if (shared) { data = {}; place(); return fill(); }
       const keep = names, places = usual, apart = extra;
       try { localStorage.removeItem(KEY); } catch {}
       load();
@@ -353,7 +364,88 @@ Wishing you all a safe and wonderful {week}.`;
       fill();
     },
   });
+  if (shared) share();
   load();
+  // Saving online. Each 2 weeks is one sheet, and the full-time staff and names are another.
+  function share() {
+    const sheetOf = to => `schedule-${to}`, touched = () => ids.some(id => (data[id] || "") !== (usual[id] || ""));
+    const words = t => { t.readOnly = !lock.open; };
+    start = period(0);
+    lock = pinLock({ panel: $("#pin-bar"), changed: () => { picks.remove(); [...inputs, $("#message")].forEach(words); } });
+    lock.draw();
+    [...inputs, $("#message")].forEach(t => {
+      words(t);
+      t.addEventListener("click", () => { if (!lock.open) lock.ask(() => t.focus()); });
+    });
+    staffDoc = savedSheet({
+      lock,
+      now: () => ({ names, usual, extra }),
+      show(s) {
+        names = { staff: [...s.names?.staff || []], sup: [...s.names?.sup || []] };
+        usual = { ...s.usual };
+        extra = [...s.extra || []];
+      },
+    });
+    sheetDoc = savedSheet({ lock, now: () => data, show(d) { take({ data: d, names, usual, start, day, qty: bar.copies }); fill(true); } });
+    // What a schedule nobody has changed yet looks like.
+    const blank = () => { data = {}; place(); return data; };
+    // The full-time staff the site begins with, until they're changed.
+    function siteStaff() {
+      extra = (window.STAFF?.extra || "").split(",").filter(Boolean);
+      names = { staff: [], sup: [] };
+      usual = {};
+      use(new Map(Object.entries(window.STAFF || {})));
+      return { names, usual, extra };
+    }
+    openAt = openingSheets(async to => {
+      const name = sheetOf(to), got = await readSheets("staff", name);
+      return () => {
+        ready = false;
+        start = to;
+        staffDoc.begin("staff", got.staff, got.staff.data ? null : siteStaff());
+        sheetDoc.begin(name, got[name], blank());
+        ready = true;
+      };
+    });
+    keepFresh(async () => {
+      if (!ready || document.documentElement.classList.contains("loading")) return;
+      const at = start, name = sheetOf(at), got = await readSheets("staff", name);
+      if (at !== start) return;
+      const was = staffDoc.version, idle = !sheetDoc.waiting();
+      staffDoc.update(got.staff);
+      if (sheetDoc.version || got[name].version) sheetDoc.update(got[name]);
+      else if (idle && staffDoc.version !== was) sheetDoc.begin(name, got[name], blank());
+    });
+    $("#last").addEventListener("click", async () => {
+      const at = start, name = sheetOf(iso(dateOf(at, -14)));
+      let got;
+      try { got = (await readSheets(name))[name]; } catch { return void toast("That didn't load. Check your internet and try again."); }
+      if (at !== start) return;
+      if (!got.data) return void toast("Nothing was saved for the 2 weeks before.");
+      if (touched() && !confirm("Replace the names here with the ones from the 2 weeks before?")) return;
+      const { message } = data;
+      data = Object.fromEntries(Object.entries(got.data).filter(([id]) => id !== "message" && !id.startsWith("date-")));
+      if (message !== undefined) data.message = message;
+      fill();
+      toast("Copied from the 2 weeks before.");
+    });
+    // One this browser kept from before schedules were saved online.
+    const old = stored(), MOVED = "staff-schedule-moved", older = $("#older");
+    try { older.hidden = !(old?.at > 0 && old.data && /^\d{4}-\d\d-\d\d$/.test(old.start)) || !!localStorage.getItem(MOVED); } catch {}
+    older.addEventListener("click", async () => {
+      const to = cycle(old.start);
+      if (!await openAt(to)) return;
+      if (sheetDoc.version && !confirm("These 2 weeks already have a saved schedule. Replace it with the one from this computer?")) return;
+      // Its own full-time staff too, if nobody has saved any yet.
+      if (!staffDoc.version && old.usual && Array.isArray(old.extra)) { ({ names, usual } = old); extra = old.extra.filter(n => typeof n === "string" && n.length <= 40); }
+      take({ data: old.data, names, usual, start: to, day, qty: bar.copies });
+      ids.forEach(learn);
+      fill();
+      try { localStorage.setItem(MOVED, "1"); } catch {}
+      older.hidden = true;
+      toast("The schedule from this computer is in.");
+    });
+  }
   editingStaff({
     button: $("#staff"),
     bare,
@@ -378,7 +470,13 @@ Wishing you all a safe and wonderful {week}.`;
   uploading({
     button: $("#upload"),
     names: () => names,
-    started: () => ids.some(id => data[id] && data[id] !== usual[id]),
+    // Shared, it goes on the schedule for its own dates, so that one is opened first.
+    async started(read) {
+      if (shared && read.start && cycle(read.start) !== read.start) read.start = "";
+      if (shared && read.start && read.start !== start && !await openAt(read.start)) return null;
+      return ids.some(id => data[id] && data[id] !== usual[id]);
+    },
+    noDates: () => shared ? `The dates weren't clear, so this went on the schedule for ${dates()[0]} - ${dates()[13]}. If that's wrong, click Clear, pick the right 2 weeks and upload it again.` : "The dates weren't clear. Pick the 2 weeks at the top of the page.",
     apply(read) {
       const { message, per, vac } = data, old = read.foot ? {} : { per, vac };
       take({ data: { ...old, ...read.data, message }, names, usual, start: read.start || start, day, qty: bar.copies });
@@ -425,6 +523,7 @@ Wishing you all a safe and wonderful {week}.`;
     return tours.length === 42;
   }
   function linked() {
+    if (shared) return; // Anyone can make a link, and the PIN is what lets people change things.
     setup();
     const m = location.hash.match(/^#fill=([\w-]+)$/);
     if (!m) return;
@@ -441,5 +540,5 @@ Wishing you all a safe and wonderful {week}.`;
   // A refresh puts the browser's own old text back in the boxes, so fill them again after it.
   addEventListener("pageshow", () => fill());
   // The schedule open in two tabs stays the same in both.
-  addEventListener("storage", e => { if (e.key === KEY || e.key === null) load(); });
+  addEventListener("storage", e => { if (!shared && (e.key === KEY || e.key === null)) load(); });
 })();

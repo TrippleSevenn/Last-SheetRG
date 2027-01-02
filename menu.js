@@ -1,6 +1,9 @@
-// The Weekly Menu page: type on the menu, then print it. What's typed is saved
-// in this browser only, until Clear is clicked or its timer runs out (keep.js).
+// The Weekly Menu page: type on the menu, then print it. settings.js says where what's typed
+// is saved: online for everyone (database.js, "shared" here), or in this browser only, until
+// Clear is clicked or its timer runs out (keep.js).
 (() => {
+  const shared = globalThis.SAVE_IN === "database";
+  let doc, openWeek; // Only when shared.
   const $ = s => document.querySelector(s), { PAGE, DAYS, ROWS, FIELDS, sheet, pdf } = window.MENU, { clean, svg } = window.DRAW;
   const fields = $("#fields"), pic = $("#menu-pic"), days = $("#days");
   const FOODS = window.FOODS, WITH = window.WITH_MEALS, JUICE = WITH.breakfast;
@@ -32,15 +35,17 @@
     document.querySelectorAll("[data-week]").forEach(b => b.setAttribute("aria-pressed", week === iso(satOf(b.dataset.week))));
     remember();
   }
-  // Puts data back into the boxes after something other than typing changed it.
-  function fill() {
-    fields.querySelectorAll("textarea").forEach(t => t.value = data[t.dataset.id] || "");
+  // Puts data back into the boxes after something other than typing changed it. typing: leaves
+  // the box that's being typed in alone.
+  function fill(typing) {
+    fields.querySelectorAll("textarea").forEach(t => { if (!typing || t !== document.activeElement) t.value = data[t.dataset.id] || ""; });
     draw();
   }
   // Saves the menu as it's typed. Storage can be turned off: then it's just not kept.
   const KEY = "weekly-menu";
   function remember() {
     if (!ready) return;
+    if (shared) return doc.changed();
     const all = { data, red, day, week, qty: bar.copies, ...timer.saved() };
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
   }
@@ -57,8 +62,14 @@
     fill();
   }
 
-  // Menu weeks run Saturday to Friday: any date picks the week it falls in.
+  // Menu weeks run Saturday to Friday: any date picks the week it falls in. Shared, each week
+  // is a menu of its own, so it opens that one.
   function setWeek(date) {
+    if (shared) return void openWeek(date);
+    writeWeek(date);
+    fill();
+  }
+  function writeWeek(date) {
     const at = i => new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getDay() + 1) % 7 + i);
     const long = d => `${d.toLocaleDateString("en-US", { month: "long" })} ${d.getDate()}${[11, 12, 13].includes(d.getDate()) ? "th" : ["th", "st", "nd", "rd"][d.getDate() % 10] || "th"}`;
     const short = d => `${d.getMonth() + 1}/${d.getDate()}`, a = at(0), b = at(6), split = a.getFullYear() !== b.getFullYear();
@@ -68,7 +79,6 @@
     data.year = split ? `${a.getFullYear()} - ${b.getFullYear()}` : String(a.getFullYear());
     week = iso(a);
     $("#start").value = week;
-    fill();
   }
   const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   // The Saturday that starts this week (0) or next week (1).
@@ -184,11 +194,67 @@
     changed: remember,
     clear() {
       if (!confirm("Clear the whole menu and start over?")) return;
+      if (shared) { blank(dateOf(week)); return fill(); }
       try { localStorage.removeItem(KEY); } catch {}
       load();
     },
   });
+  // An empty menu for the week with this date in it.
+  function blank(date) {
+    data = { title: "NEW VIEW" };
+    red = [];
+    writeWeek(date);
+  }
+  const dateOf = (s, i = 0) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d + i); };
+  // Saving online: each week's menu is one sheet, with the red notes listed in "red".
+  function share() {
+    const sheetOf = to => `menu-${to}`, pack = () => ({ ...data, ...(red.length && { red: red.join(",") }) });
+    doc = savedSheet({ now: pack, show({ red: list, ...rest }) { data = rest; red = list ? list.split(",") : []; fill(true); } });
+    openWeek = openingSheets(async date => {
+      const to = iso(new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getDay() + 1) % 7)), name = sheetOf(to), got = await readSheets(name);
+      return () => {
+        ready = false;
+        blank(dateOf(to));
+        doc.begin(name, got[name], pack());
+        ready = true;
+      };
+    });
+    keepFresh(async () => {
+      if (!ready || document.documentElement.classList.contains("loading")) return;
+      const at = week, name = sheetOf(at), got = await readSheets(name);
+      if (at === week) doc.update(got[name]);
+    });
+    // Puts another menu's food on this week, leaving the dates.
+    const food = (from, reds) => {
+      for (const id in FIELDS) if (FIELDS[id].row || id === "title") { if (from[id]) data[id] = from[id]; else delete data[id]; }
+      red = reds;
+      fill();
+    };
+    $("#last").addEventListener("click", async () => {
+      const at = week, name = sheetOf(iso(dateOf(at, -7)));
+      let got;
+      try { got = (await readSheets(name))[name]; } catch { return void toast("That didn't load. Check your internet and try again."); }
+      if (at !== week) return;
+      if (!got.data) return void toast("Nothing was saved for the week before.");
+      if (typed() && !confirm("Replace the food here with the menu from the week before?")) return;
+      food(got.data, got.data.red ? got.data.red.split(",") : []);
+      toast("Copied from the week before.");
+    });
+    // One this browser kept from before menus were saved online.
+    const MOVED = "weekly-menu-moved", older = $("#older");
+    let old;
+    try { old = JSON.parse(localStorage.getItem(KEY)); older.hidden = !(old?.at > 0 && old.data && /^\d{4}-\d\d-\d\d$/.test(old.week)) || !!localStorage.getItem(MOVED); } catch {}
+    older.addEventListener("click", async () => {
+      if (!await openWeek(dateOf(old.week))) return;
+      if (typed() && !confirm("This week already has a saved menu. Replace it with the one from this computer?")) return;
+      food(old.data, Array.isArray(old.red) ? old.red : []);
+      try { localStorage.setItem(MOVED, "1"); } catch {}
+      older.hidden = true;
+      toast("The menu from this computer is in.");
+    });
+  }
   function load() {
+    if (shared) return void openWeek(satOf(0));
     ready = false;
     recall();
     ready = true;
@@ -207,9 +273,10 @@
       fill();
     },
   });
+  if (shared) share();
   load();
   // A refresh puts the browser's own old text back in the boxes, so fill them again after it.
   addEventListener("pageshow", () => fill());
   // The menu open in two tabs stays the same in both.
-  addEventListener("storage", e => { if (e.key === KEY || e.key === null) load(); });
+  addEventListener("storage", e => { if (!shared && (e.key === KEY || e.key === null)) load(); });
 })();

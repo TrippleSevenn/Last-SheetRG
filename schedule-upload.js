@@ -2,9 +2,11 @@
 // so it can be changed. Everything happens in this browser; the file is never sent anywhere.
 // A PDF saved from this site carries its own names, so that comes back exactly. Anything else
 // is read from the picture by schedule-scan.js, and lines it isn't sure of are shown to check.
-//   names()     { staff, sup } to look for; started() is whether there's work here to lose
+//   names()     { staff, sup } to look for
+//   started(read) whether there's work here to lose, or null to stop
+//   noDates()   what to say when its dates can't be read
 //   apply(read) puts { data, start } on the page; done(lines) takes the checked lines
-function uploading({ button, names, started, apply, done }) {
+function uploading({ button, names, started, noDates, apply, done }) {
   const MOST = 2200, TOURS = window.SCHEDULE.TOURS, DAYS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   const pick = document.createElement("input");
   pick.type = "file"; pick.accept = "application/pdf,image/*"; pick.hidden = true; pick.id = "upload-file";
@@ -62,7 +64,7 @@ function uploading({ button, names, started, apply, done }) {
   const where = id => { const [w, d, t, s] = id.split("-").map(Number); return `Week ${w + 1}, ${DAYS[d]}, ${TOURS[t]}, ${s === 4 ? "supervisor" : `line ${s + 1}`}`; };
   function report({ data, start, unsure, foot }) {
     const many = Object.keys(data).filter(id => /^\d-\d-\d-\d$/.test(id)).length, close = unsure.length ? "Put them in" : "Done";
-    const extra = [!start && "The dates weren't clear. Pick the 2 weeks at the top of the page.", !foot && "The line at the bottom (per-diems and vacation) wasn't clear. Check it on the page."].filter(Boolean);
+    const extra = [!start && noDates(), !foot && "The line at the bottom (per-diems and vacation) wasn't clear. Check it on the page."].filter(Boolean);
     show(`<h2 id="upload-title">${unsure.length ? `Check ${unsure.length === 1 ? "1 line" : `${unsure.length} lines`}` : "Your schedule is in"}</h2>
       <p>${many} names were read.${unsure.length ? " These lines weren't clear. Look at each picture and type what it says, or leave it empty." : ""} Look over the schedule before you print or send it.</p>
       ${extra.map(t => `<p><b>${t}</b></p>`).join("")}
@@ -91,9 +93,9 @@ function uploading({ button, names, started, apply, done }) {
     busy = true;
     show(`<h2 id="upload-title">Reading the schedule…</h2><p role="status">This takes a few seconds. The file stays on this ${matchMedia("(pointer: coarse)").matches ? "phone" : "computer"}.</p>`);
     try {
-      const found = await read(file);
+      const found = await read(file), here = found && await started(found);
       if (!found) show(`<h2 id="upload-title">That didn't look like the staff schedule</h2><p>Use a PDF, a scan or a photo of the whole page, taken from straight above in good light.</p><button type="button" class="done">OK</button>`);
-      else if (started() && !confirm("Replace the schedule that's here with the one you uploaded?")) box.close();
+      else if (here === null || here && !confirm("Replace the schedule that's here with the one you uploaded?")) box.close();
       else { apply(found); report(found); }
     } catch (e) {
       console.warn(e);

@@ -1,0 +1,8 @@
+{
+  "name": "rgforms",
+  "private": true,
+  "description": "Only for api/, which saves the menu and schedule. The pages need no build.",
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  }
+}

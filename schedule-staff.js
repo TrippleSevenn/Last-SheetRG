@@ -125,7 +125,7 @@ function editingStaff({ button, current, bare, save }) {
       say(problem);
       return box.querySelector(".problem").scrollIntoView({ block: "nearest" });
     }
-    const before = Object.values(current().usual).map(bare);
+    const before = Object.entries(current().usual).filter(([id]) => /^\d/.test(id)).map(([, name]) => bare(name)); // Not the per-diems line.
     save({
       usual: Object.fromEntries(Object.entries(usual).map(([id, { who, note }]) => [id, who.name + note])),
       renamed: people.filter(p => p.was && p.was !== p.name).map(p => [p.was, p.name]),

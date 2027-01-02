@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="menu.css">
 <link rel="stylesheet" href="schedule.css">
+<script src="settings.js"></script>
 </head>
 <body>
 <header class="bar"><div class="in">
@@ -22,10 +23,12 @@
   <ol class="how"><li>Pick the 2 weeks</li><li>Click a line and pick or type a name</li><li>Print</li></ol>
   <p class="saved">Everything on the schedule can be changed, headings and dates too: just click it.</p>
   <div class="keep" id="keep"></div>
+  <div class="db-only pin-bar" id="pin-bar"></div>
+  <p class="db-only" id="save-problem" role="alert" hidden>Your last change isn’t saved yet. Keep this page open. It’ll keep trying.</p>
   <div class="week">
     <div role="group" aria-label="Pick the 2 weeks"><button type="button" data-period="0">These 2 weeks</button><button type="button" data-period="1">Next 2 weeks</button></div>
     <label>Other start <input type="date" id="start"></label>
-    <div class="more"><button type="button" id="upload">Upload a PDF or scan</button><button type="button" id="staff">Edit full-time staff</button><button type="button" id="usual">Save as the usual schedule</button><button type="button" id="copy">Copy week 1 to week 2</button></div>
+    <div class="more"><button type="button" id="upload">Upload a PDF or scan</button><button type="button" id="staff">Edit full-time staff</button><button type="button" id="usual">Save as the usual schedule</button><button type="button" id="copy">Copy week 1 to week 2</button><button type="button" class="db-only" id="last">Copy the 2 weeks before</button><button type="button" class="db-only" id="older" hidden>Use the schedule saved on this computer</button></div>
   </div>
   <div class="days" id="days" role="group" aria-label="Pick the day"></div>
   <div class="sheet-wrap"><svg id="menu-pic" role="img" aria-label="The schedule as it will print"></svg><div id="fields"></div></div>
@@ -57,6 +60,7 @@
 <script src="text.js"></script>
 <script src="dock.js"></script>
 <script src="keep.js"></script>
+<script src="database.js"></script>
 <script src="schedule-names.js"></script>
 <script src="schedule-upload.js"></script>
 <script src="schedule-staff.js"></script>
